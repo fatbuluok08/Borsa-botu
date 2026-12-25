@@ -3,7 +3,7 @@ import pandas as pd
 import yfinance as yf
 import bot
 
-bot.temel = lambda k: (True, "")  # geçmiş bilanço verisi yok: temel eleme testte kapalı
+bot.temel = lambda k: (0, "")  # geçmiş bilanço verisi yok: temel eleme testte kapalı
 
 kodlar = open("hisseler.txt").read().split()
 ham = yf.download([k + ".IS" for k in kodlar], period="5y", auto_adjust=True, group_by="ticker", progress=False)

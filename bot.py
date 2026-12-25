@@ -6,6 +6,7 @@ import yfinance as yf
 
 DOSYA = "data/portfoy.json"
 SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 2
+MIN_CIRO = 50_000_000  # son 20 günde ortalama günlük işlem tutarı (TL)
 RISK, KAYMA = 50, 0.001  # işlem başı azami risk (TL), fiyat kayması
 
 def gostergeler(d):
@@ -26,21 +27,38 @@ def gostergeler(d):
 def teknik(d):
     if len(d) < 200:
         return False
+    if (d.Close * d.Volume).tail(20).mean() < MIN_CIRO:
+        return False
     x, o = d.iloc[-1], d.iloc[-4]
     return bool(x.Close > x.s50 > x.s200 and x.macd > x.msin and o.macd <= o.msin
                 and 45 <= x.rsi <= 70 and x.hacim > 1)
 
 def temel(kod):
-    """Güncel bilanço oranları. Veri yoksa eleme yapmaz, not düşer."""
+    """Temel analiz puanı (0-1). Alınmayacak hisse için puan None döner."""
     try:
-        i = yf.Ticker(kod + ".IS").info
+        i = yf.Ticker(kod + ".IS").info or {}
     except Exception:
         i = {}
-    fk, pddd, roe = i.get("trailingPE"), i.get("priceToBook"), i.get("returnOnEquity")
-    if (fk is not None and not 0 < fk <= 25) or (pddd is not None and pddd > 8) or (roe is not None and roe < 0):
-        return False, ""
-    yaz = lambda v: "veri yok" if v is None else f"{v:.2f}"
-    return True, f"F/K {yaz(fk)}, PD/DD {yaz(pddd)}, ÖK kârlılığı {yaz(roe)}"
+    # Bilançosu döviz olan şirkette Yahoo'nun F/K ve PD/DD oranı yanıltıcı olabilir
+    ayni_kur = i.get("financialCurrency") in (None, i.get("currency"))
+    olcutler = [
+        ("F/K", i.get("trailingPE") if ayni_kur else None, lambda v: 0 < v <= 15),
+        ("PD/DD", i.get("priceToBook") if ayni_kur else None, lambda v: 0 < v <= 3),
+        ("ÖK kârlılığı", i.get("returnOnEquity"), lambda v: v >= 0.20),
+        ("kâr marjı", i.get("profitMargins"), lambda v: v >= 0.08),
+        ("satış büyümesi", i.get("revenueGrowth"), lambda v: v > 0),
+        ("borç/özkaynak", i.get("debtToEquity"), lambda v: v <= 150),
+        ("cari oran", i.get("currentRatio"), lambda v: v >= 1),
+    ]
+    sonuc = [(ad, gecti(v)) for ad, v, gecti in olcutler if v is not None]
+    roe = i.get("returnOnEquity")
+    if len(sonuc) < 3 or (roe is not None and roe < 0):
+        return None, ""  # veri yetersiz veya zarar ediyor
+    puan = sum(g for _, g in sonuc) / len(sonuc)
+    if puan < 0.6:
+        return None, ""
+    kalan = ", ".join(ad for ad, g in sonuc if not g) or "yok"
+    return puan, f"Temel {sum(g for _, g in sonuc)}/{len(sonuc)}, geçemediği: {kalan}"
 
 def gun_isle(p, veri, gun):
     bar = {k: d.loc[gun] for k, d in veri.items() if gun in d.index}
@@ -95,13 +113,19 @@ def gun_isle(p, veri, gun):
 def sinyal_uret(p, veri, gun):
     adaylar = [(float(d.loc[gun].hacim), k, d.loc[:gun]) for k, d in veri.items()
                if gun in d.index and k not in p["pozisyon"] and teknik(d.loc[:gun])]
+    if len(p["pozisyon"]) + len(p["bekleyen"]) >= MAKS_POZ:
+        return
+    puanli = []
     for _, k, d in sorted(adaylar, key=lambda a: -a[0]):
+        puan, ozet = temel(k)
+        if puan is not None:
+            puanli.append((puan, k, d, ozet))
+    # Önce temel puanı yüksek olan, eşitse hacmi güçlü olan
+    for _, k, d, ozet in sorted(puanli, key=lambda a: -a[0]):
         if len(p["pozisyon"]) + len(p["bekleyen"]) >= MAKS_POZ:
             break
-        uygun, ozet = temel(k)
-        if uygun:
-            x = d.iloc[-1]
-            p["bekleyen"].append(dict(hisse=k, kapanis=round(float(x.Close), 2), atr=float(x.atr / x.Close), temel=ozet))
+        x = d.iloc[-1]
+        p["bekleyen"].append(dict(hisse=k, kapanis=round(float(x.Close), 2), atr=float(x.atr / x.Close), temel=ozet))
 
 def main():
     kodlar = open("hisseler.txt").read().split()
