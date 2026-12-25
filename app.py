@@ -27,3 +27,9 @@ tablo("İşlem geçmişi", p["islemler"][::-1], "Henüz işlem yok.")
 if len(p["egri"]) > 1:
     st.subheader("Portföy değeri")
     st.line_chart(pd.Series(p["egri"]))
+
+if os.path.exists("data/geritest.json"):
+    t = json.load(open("data/geritest.json", encoding="utf-8"))
+    st.subheader("Geçmiş veri testi (temel eleme kapalı)")
+    st.dataframe(pd.DataFrame([(k, str(v)) for k, v in t["ozet"].items()], columns=["Ölçü", "Sonuç"]), hide_index=True)
+    st.line_chart(pd.DataFrame(t["egri"]))
