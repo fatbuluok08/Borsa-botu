@@ -5,7 +5,8 @@ import pandas as pd
 import yfinance as yf
 
 DOSYA = "data/portfoy.json"
-SERMAYE, KOMISYON, MAKS_POZ = 100_000, 0.002, 10
+SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 2
+RISK, KAYMA = 50, 0.001  # işlem başı azami risk (TL), fiyat kayması
 
 def gostergeler(d):
     d = d.dropna().copy()
@@ -60,14 +61,18 @@ def gun_isle(p, veri, gun):
         k = s["hisse"]
         if k not in bar or len(p["pozisyon"]) >= MAKS_POZ:
             continue
-        f = float(bar[k].Open)
+        f = float(bar[k].Open) * (1 + KAYMA)
+        stop = f * (1 - 2 * s["atr"])
+        maliyet, net = f * (1 + KOMISYON), (1 - KAYMA) * (1 - KOMISYON)
+        risk = maliyet - stop * net  # hisse başı risk, masraflar dahil
+        hedef = (maliyet + 2 * risk) / net  # masraflardan sonra 1:2
         deger = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
-        adet = int(min(deger / MAKS_POZ, p["nakit"]) / (f * (1 + KOMISYON)))
-        if adet < 1:
+        adet = int(min(RISK / risk, min(deger / MAKS_POZ, p["nakit"]) / maliyet))
+        if stop <= 0 or adet < 1:
             continue
-        p["nakit"] -= adet * f * (1 + KOMISYON)
+        p["nakit"] -= adet * maliyet
         p["pozisyon"][k] = dict(tarih=tarih, adet=adet, giris=f, son=f, ref=float(bar[k].Close),
-                                stop=f * (1 - 2 * s["atr"]), hedef=f * (1 + 3 * s["atr"]))
+                                stop=stop, hedef=hedef)
         kaydet("AL", k, adet, f, s["temel"])
     p["bekleyen"] = []
     # Çıkışlar (aynı gün ikisi de görülürse kötümser davran: önce stop)
@@ -80,6 +85,7 @@ def gun_isle(p, veri, gun):
         elif b.High >= z["hedef"]:
             f, neden = max(float(b.Open), z["hedef"]), "hedef"
         if f:
+            f *= 1 - KAYMA
             p["nakit"] += z["adet"] * f * (1 - KOMISYON)
             kaydet("SAT", k, round(z["adet"], 2), f, neden)
             del p["pozisyon"][k]
