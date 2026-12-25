@@ -1,0 +1,29 @@
+import json, os
+import pandas as pd
+import streamlit as st
+
+st.set_page_config(page_title="Sanal Portföyüm", layout="wide")
+st.title("Sanal portföyüm")
+if not os.path.exists("data/portfoy.json"):
+    st.info("Henüz veri yok. GitHub'da Actions sekmesinden botu bir kez çalıştırın.")
+    st.stop()
+p = json.load(open("data/portfoy.json", encoding="utf-8"))
+deger = list(p["egri"].values())[-1] if p["egri"] else p["nakit"]
+a, b, c = st.columns(3)
+a.metric("Toplam değer", f"{deger:,.0f} TL", f"%{(deger / p['sermaye'] - 1) * 100:.2f}")
+b.metric("Nakit", f"{p['nakit']:,.0f} TL")
+c.metric("Son veri günü", p["son_gun"])
+
+def tablo(baslik, satirlar, bos):
+    st.subheader(baslik)
+    if satirlar:
+        st.dataframe(pd.DataFrame(satirlar).round(2), hide_index=True)
+    else:
+        st.write(bos)
+
+tablo("Sonraki açılışta alınacaklar", [{"hisse": s["hisse"], "kapanış": s["kapanis"], "temel": s["temel"]} for s in p["bekleyen"]], "Bugün sinyal yok.")
+tablo("Açık pozisyonlar", [{"hisse": k, **{a: z[a] for a in ("tarih", "adet", "giris", "son", "stop", "hedef")}} for k, z in p["pozisyon"].items()], "Açık pozisyon yok.")
+tablo("İşlem geçmişi", p["islemler"][::-1], "Henüz işlem yok.")
+if len(p["egri"]) > 1:
+    st.subheader("Portföy değeri")
+    st.line_chart(pd.Series(p["egri"]))
