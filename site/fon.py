@@ -2,9 +2,12 @@
 import json, statistics, time, urllib.request
 from datetime import date, timedelta
 
+# SPK'nın 17 Eylül 2026 kararıyla TEFAS'ta kapatılıp tasfiyeye alınan kurucular
+KAPATILAN = ("A1 CAPITAL PORTFÖY", "A1 PORTFÖY", "ATLAS PORTFÖY", "BULLS PORTFÖY",
+             "HEDEF PORTFÖY", "PARDUS PORTFÖY", "PUSULA PORTFÖY", "TERA PORTFÖY")
 TURLER = [("Para piyasası", ("PARA PİYASASI",)), ("Altın ve kıymetli maden", ("ALTIN", "KIYMETLİ MADEN")),
           ("Döviz ve eurobond", ("DÖVİZ", "EUROBOND", "DIŞ BORÇLANMA")), ("Borçlanma araçları", ("BORÇLANMA",)),
-          ("Hisse senedi", ("HİSSE",))]
+          ("Yabancı hisse", ("YABANCI HİSSE",)), ("Hisse senedi", ("HİSSE",))]
 
 def post(uc, govde):
     r = urllib.request.Request("https://www.tefas.gov.tr/api/funds/" + uc, json.dumps(govde).encode(), {
@@ -69,7 +72,7 @@ def topla():
         kod, ad = s.get("fonKodu"), (s.get("fonUnvan") or "").upper()
         kisi = (bilgi.get(kod) or {}).get("kisiSayisi") or 0
         # Serbest fonlar nitelikli yatırımcıya özeldir; çok küçük fonlar da elenir
-        if "SERBEST" in ad or kisi < 1000:
+        if "SERBEST" in ad or kisi < 1000 or ad.startswith(KAPATILAN) or s.get("getiri1a") is None or s.get("getiri3a") is None:
             continue
         tur = next((t for t, kelimeler in TURLER if any(k in ad for k in kelimeler)), None)
         if tur:
@@ -88,4 +91,4 @@ def topla():
     if not turler:
         raise RuntimeError("Fonlar sınıflandırılamadı")
     return dict(tarih=gun, turler=sorted(turler, key=lambda t: -(t["g3"] or -999)),
-                alanlar=dict(getiri=list(getiri[0]), ucret=list(ucret[0]) if ucret else []))
+                alanlar=dict(getiri=list(getiri[0]), ucret=list(ucret[0]) if ucret else [], durum=sorted({str(s.get("tefasDurum")) for s in getiri})))

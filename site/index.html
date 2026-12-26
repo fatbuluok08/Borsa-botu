@@ -102,7 +102,7 @@ async function yukle() {
         ekle("h2", `${t.ad} · 1 ay ${y(t.g1)} · 3 ay ${y(t.g3)} · 6 ay ${y(t.g6)}`);
         t.secim.forEach(s => ekle("div", `${s.neden}: ${s.kod} · ${s.ad} · 1 ay ${y(s.g1)} · 3 ay ${y(s.g3)} · ${s.kisi.toLocaleString("tr-TR")} yatırımcı${s.ucret == null ? "" : " · ücret %" + s.ucret}`, "k"));
       });
-      ekle("p", `TEFAS verisi: ${f.tarih}. Getiriler stopaj öncesidir ve geleceği göstermez. Tür satırındaki oranlar o türdeki fonların ortancasıdır.`, "m");
+      ekle("p", `TEFAS verisi: ${f.tarih}. Getiriler stopaj öncesidir ve geleceği göstermez. Tür satırındaki oranlar o türdeki fonların ortancasıdır. SPK’nın 17 Eylül 2026’da kapattığı 7 portföy şirketinin fonları listeye alınmaz; almadan önce fonun durumunu TEFAS’tan kontrol edin.`, "m");
     }
   }
   bolum("İşlem geçmişi", p.islemler.slice(-20).reverse().map(i => [`${i.tarih} · ${i.islem} ${i.hisse} · ${i.adet} adet · ${i.fiyat} TL${i.islem === "SAT" ? " · " + i.neden : ""}`, i.islem === "AL" ? "al" : "sat"]));
