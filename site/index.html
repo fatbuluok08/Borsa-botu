@@ -9,7 +9,7 @@
 main{max-width:720px;margin:auto;padding:16px}h1{font-size:22px}h2{font-size:16px;margin:22px 0 8px}
 .k{background:#141f30;border:1px solid #263449;border-radius:12px;padding:12px;margin:8px 0;line-height:1.6}
 .m{color:#9aa9bd;font-size:13px}.al{border-left:4px solid #65d6a5}.sat{border-left:4px solid #ffb2a8}
-input,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #263449;background:#0b1220;color:#eef4fb;font:inherit}
+input,button,select{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #263449;background:#0b1220;color:#eef4fb;font:inherit}
 button{background:#65d6a5;color:#092016;font-weight:700;border:0}[hidden]{display:none}
 </style>
 </head>
@@ -23,6 +23,14 @@ button{background:#65d6a5;color:#092016;font-weight:700;border:0}[hidden]{displa
 </form>
 <div id="panel" hidden>
 <button id="calistir">Botu şimdi çalıştır</button><p id="durum" class="m" role="status"></p>
+<section class="k">
+<h2>Merkez Bankası faiz senaryosu</h2>
+<p class="m">25 Aralık 2026 itibarıyla politika faizi %36, sıradaki karar 21 Ocak 2027. Tepki, kararın beklentiden ne kadar saptığına bağlıdır.</p>
+<label class="m">Açıklanan karar<select id="karar"><option value="0">Faiz sabit</option><option value="-1">Faiz indirimi</option><option value="1">Faiz artırımı</option></select></label>
+<label class="m">Piyasanın beklediği<select id="beklenti"><option value="0">Faiz sabit</option><option value="-1">Faiz indirimi</option><option value="1">Faiz artırımı</option></select></label>
+<div id="senaryo"></div>
+<p class="m">Genel eğilimdir, garanti değildir. Botun alım kurallarını değiştirmez.</p>
+</section>
 <div id="icerik"></div>
 <button id="cikis">Çıkış</button>
 </div>
@@ -32,6 +40,38 @@ button{background:#65d6a5;color:#092016;font-weight:700;border:0}[hidden]{displa
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const db = createClient("https://tmmurjgycedfxjjmmqya.supabase.co", "sb_publishable_6vAowyl5ziLMBa9YLWyqXQ_7EotY6CG");
 const $ = id => document.getElementById(id);
+const GRUP = {
+  banka: "AKBNK ALBRK GARAN HALKB ISCTR SKBNK TSKB VAKBN YKBNK",
+  sanayi: "ARCLK BFREN BRSAN BSOKE BUCIM CIMSA EGGUB EREGL FROTO GUBRF KORDS KRDMD OYAKC PETKM SASA SISE TOASO TUPRS",
+  ic: "AEFES AKFGY BIENY BIMAS CCOLA DOAS EKGYO ISGYO MAVI MGROS QUAGR RYGYO SOKM ULKER"
+};
+const AD = { banka: "Bankacılık", sanayi: "Sanayi ve ihracat", ic: "GYO ve iç talep" };
+// Anahtar: açıklanan karar beklentiye göre gevşek (-1), uyumlu (0), sıkı (1)
+const SENARYO = {
+  "0": { baslik: "Karar beklentiyle uyumlu", ozet: "Karar büyük ölçüde fiyatlanmış olabilir. Asıl hareket karar metninden ve sonraki toplantılara dair mesajlardan gelebilir.",
+    banka: ["sınırlı", "Yönü karar metni, mevduat maliyeti ve tahvil faizleri belirler."], sanayi: ["sınırlı", "Finansman koşulları hemen değişmez; kur, talep ve enerji maliyeti öne çıkar."],
+    ic: ["sınırlı", "Kredi koşullarında ani değişim beklenmez."], kur: "Tek başına güçlü bir yön oluşturmaz." },
+  "-1": { baslik: "Beklenenden gevşek karar (sürpriz)", ozet: "Kısa vadede borsayı destekleyebilir. Enflasyon endişesi büyürse etki tersine döner.",
+    banka: ["karışık", "Fonlama ucuzlar, ancak tahvil faizi ve risk algısı yükselirse baskı görülebilir."], sanayi: ["olumlu", "Finansman yükü hafifleyebilir."],
+    ic: ["olumlu", "Kredi ve talep beklentisi güçlenebilir."], kur: "Yukarı yönlü baskı artabilir." },
+  "1": { baslik: "Beklenenden sıkı karar (sürpriz)", ozet: "Genelde baskı yaratır. Enflasyonla mücadeleye güven verirse toparlanma görülebilir.",
+    banka: ["karışık", "Mevduat maliyeti artar, ancak güven artarsa yükseliş de olabilir."], sanayi: ["olumsuz", "Finansman maliyeti artar."],
+    ic: ["olumsuz", "Kredi ve iç talep zayıflayabilir."], kur: "TL desteklenebilir." }
+};
+const fark = () => Math.sign($("karar").value - $("beklenti").value);
+const etki = kod => {
+  const g = Object.keys(GRUP).find(x => GRUP[x].split(" ").includes(kod));
+  return g ? SENARYO[fark()][g][0] : "belirgin değil";
+};
+function senaryoCiz() {
+  const s = SENARYO[fark()], kutu = $("senaryo");
+  kutu.textContent = "";
+  [s.baslik, s.ozet, ...Object.keys(AD).map(g => `${AD[g]} (${s[g][0]}): ${s[g][1]}`), "Dolar/TL: " + s.kur].forEach((t, i) => {
+    const d = document.createElement("div"); d.textContent = t; d.className = i ? "" : "al k"; kutu.append(d);
+  });
+}
+$("karar").onchange = $("beklenti").onchange = () => { senaryoCiz(); yukle(); };
+senaryoCiz();
 const ekle = (etiket, metin, sinif = "") => {
   const e = document.createElement(etiket); e.textContent = metin; e.className = sinif; $("icerik").append(e);
 };
@@ -48,8 +88,8 @@ async function yukle() {
   const { portfoy: p, tarama: t } = data.data, deger = Object.values(p.egri).at(-1) ?? p.nakit;
   $("durum").textContent = "Son çalışma: " + new Date(data.updated_at).toLocaleString("tr-TR");
   ekle("div", `Portföy ${deger.toFixed(0)} TL (%${((deger / p.sermaye - 1) * 100).toFixed(2)}) · Nakit ${p.nakit.toFixed(0)} TL · Veri günü ${p.son_gun} · BIST 100: ${t.trend}`, "k");
-  bolum("Sanal AL emri (sonraki açılışta)", p.bekleyen.map(s => [`${s.hisse} · kapanış ${s.kapanis} · ${s.temel}`, "al"]));
-  bolum("Sinyal adayları (son 5 gün)", t.satirlar.map(r => [`${r.Hisse} · ${r["Sinyal günü"]} · fiyat ${r["Son kapanış"]} · zarar-kes ${r["Zarar-kes"]} · hedef ${r.Hedef} · ${r.Adet} adet · ${r.Temel}`, "al"]));
+  bolum("Sanal AL emri (sonraki açılışta)", p.bekleyen.map(s => [`${s.hisse} · kapanış ${s.kapanis} · ${s.temel} · faiz senaryosu: ${etki(s.hisse)}`, "al"]));
+  bolum("Sinyal adayları (son 5 gün)", t.satirlar.map(r => [`${r.Hisse} · ${r["Sinyal günü"]} · fiyat ${r["Son kapanış"]} · zarar-kes ${r["Zarar-kes"]} · hedef ${r.Hedef} · ${r.Adet} adet · ${r.Temel} · faiz senaryosu: ${etki(r.Hisse)}`, "al"]));
   bolum("Açık pozisyonlar ve SAT seviyeleri", Object.entries(p.pozisyon).map(([k, z]) => [`${k} · ${+z.adet.toFixed(2)} adet · giriş ${z.giris.toFixed(2)} · son ${z.son.toFixed(2)} · zarar-kes ${z.stop.toFixed(2)} · hedef ${z.hedef.toFixed(2)}`, ""]));
   bolum("İşlem geçmişi", p.islemler.slice(-20).reverse().map(i => [`${i.tarih} · ${i.islem} ${i.hisse} · ${i.adet} adet · ${i.fiyat} TL${i.islem === "SAT" ? " · " + i.neden : ""}`, i.islem === "AL" ? "al" : "sat"]));
 }
