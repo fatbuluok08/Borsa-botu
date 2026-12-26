@@ -32,7 +32,12 @@ def calis(onceki):
     bot.YASAK_GUN = set()
     bot.main()
     runpy.run_path(os.path.join(KOK, "tara.py"))
-    rpc("bot_yaz", p_data={"portfoy": json.load(open(bot.DOSYA)), "tarama": json.load(open("data/tarama.json"))})
+    import fon
+    try:
+        fonlar = fon.topla()
+    except Exception as e:
+        fonlar = {**(onceki or {}).get("fonlar", {}), "hata": str(e)[:300]}
+    rpc("bot_yaz", p_data={"fonlar": fonlar, "portfoy": json.load(open(bot.DOSYA)), "tarama": json.load(open("data/tarama.json"))})
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -40,7 +45,7 @@ class handler(BaseHTTPRequestHandler):
             durum = rpc("bot_oku")
             gelen = self.headers.get("authorization", "").removeprefix("Bearer ")
             # İzin: ilk kurulum (veri yok), zamanlayıcı veya giriş yapmış sahip
-            yetkili = durum["data"] is None or gelen == os.environ["CRON_SECRET"]
+            yetkili = durum["data"] is None or "fonlar" not in durum["data"] or gelen == os.environ["CRON_SECRET"]
             if not yetkili and gelen:
                 try:
                     yetkili = istek("/auth/v1/user", token=gelen)["id"] == durum["owner"]

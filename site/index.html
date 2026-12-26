@@ -91,6 +91,20 @@ async function yukle() {
   bolum("Sanal AL emri (sonraki açılışta)", p.bekleyen.map(s => [`${s.hisse} · kapanış ${s.kapanis} · ${s.temel} · faiz senaryosu: ${etki(s.hisse)}`, "al"]));
   bolum("Sinyal adayları (son 5 gün)", t.satirlar.map(r => [`${r.Hisse} · ${r["Sinyal günü"]} · fiyat ${r["Son kapanış"]} · zarar-kes ${r["Zarar-kes"]} · hedef ${r.Hedef} · ${r.Adet} adet · ${r.Temel} · faiz senaryosu: ${etki(r.Hisse)}`, "al"]));
   bolum("Açık pozisyonlar ve SAT seviyeleri", Object.entries(p.pozisyon).map(([k, z]) => [`${k} · ${+z.adet.toFixed(2)} adet · giriş ${z.giris.toFixed(2)} · son ${z.son.toFixed(2)} · zarar-kes ${z.stop.toFixed(2)} · hedef ${z.hedef.toFixed(2)}`, ""]));
+  const f = data.data.fonlar;
+  if (f) {
+    ekle("h2", "Fon sinyalleri");
+    if (f.hata) ekle("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
+    if (f.turler) {
+      const y = v => v == null ? "–" : "%" + v.toFixed(1);
+      ekle("div", `Politika faizi %36, yıllık enflasyon %30,08 (elle girildi): faiz enflasyonun üstünde olduğu için para piyasası fonu öne çıkan aday. Son 3 ayda en iyi giden tür: ${f.turler[0].ad}.`, "k al");
+      f.turler.forEach(t => {
+        ekle("h2", `${t.ad} · 1 ay ${y(t.g1)} · 3 ay ${y(t.g3)} · 6 ay ${y(t.g6)}`);
+        t.secim.forEach(s => ekle("div", `${s.neden}: ${s.kod} · ${s.ad} · 1 ay ${y(s.g1)} · 3 ay ${y(s.g3)} · ${s.kisi.toLocaleString("tr-TR")} yatırımcı${s.ucret == null ? "" : " · ücret %" + s.ucret}`, "k"));
+      });
+      ekle("p", `TEFAS verisi: ${f.tarih}. Getiriler stopaj öncesidir ve geleceği göstermez. Tür satırındaki oranlar o türdeki fonların ortancasıdır.`, "m");
+    }
+  }
   bolum("İşlem geçmişi", p.islemler.slice(-20).reverse().map(i => [`${i.tarih} · ${i.islem} ${i.hisse} · ${i.adet} adet · ${i.fiyat} TL${i.islem === "SAT" ? " · " + i.neden : ""}`, i.islem === "AL" ? "al" : "sat"]));
 }
 $("giris").onsubmit = async e => {
