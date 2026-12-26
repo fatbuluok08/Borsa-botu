@@ -1,0 +1,60 @@
+import json, os, runpy, shutil, sys, urllib.request
+from http.server import BaseHTTPRequestHandler
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, KOK)
+SB = "https://tmmurjgycedfxjjmmqya.supabase.co"
+ANAHTAR = "sb_publishable_6vAowyl5ziLMBa9YLWyqXQ_7EotY6CG"  # herkese açık anahtar
+
+def istek(yol, veri=None, token=None):
+    h = {"apikey": ANAHTAR, "Content-Type": "application/json"}
+    if token:
+        h["Authorization"] = "Bearer " + token
+    r = urllib.request.Request(SB + yol, None if veri is None else json.dumps(veri).encode(), h)
+    with urllib.request.urlopen(r, timeout=20) as y:
+        govde = y.read()
+    return json.loads(govde) if govde else None
+
+def rpc(ad, **p):
+    return istek("/rest/v1/rpc/" + ad, {"p_secret": os.environ["CRON_SECRET"], **p})
+
+def calis(onceki):
+    import yfinance as yf
+    import bot
+    yf.set_tz_cache_location("/tmp")
+    os.makedirs("/tmp/data", exist_ok=True)
+    shutil.copy(os.path.join(KOK, "hisseler.txt"), "/tmp/hisseler.txt")
+    os.chdir("/tmp")
+    if os.path.exists(bot.DOSYA):
+        os.remove(bot.DOSYA)
+    if onceki:
+        json.dump(onceki["portfoy"], open(bot.DOSYA, "w"))
+    bot.YASAK_GUN = set()
+    bot.main()
+    runpy.run_path(os.path.join(KOK, "tara.py"))
+    rpc("bot_yaz", p_data={"portfoy": json.load(open(bot.DOSYA)), "tarama": json.load(open("data/tarama.json"))})
+
+class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        try:
+            durum = rpc("bot_oku")
+            gelen = self.headers.get("authorization", "").removeprefix("Bearer ")
+            # İzin: ilk kurulum (veri yok), zamanlayıcı veya giriş yapmış sahip
+            yetkili = durum["data"] is None or gelen == os.environ["CRON_SECRET"]
+            if not yetkili and gelen:
+                try:
+                    yetkili = istek("/auth/v1/user", token=gelen)["id"] == durum["owner"]
+                except Exception:
+                    pass
+            if not yetkili:
+                return self.yanit(401, "Yetkisiz")
+            calis(durum["data"])
+            self.yanit(200, "Tamam")
+        except BaseException as e:
+            self.yanit(500, f"Hata: {type(e).__name__}: {e}"[:300])
+
+    def yanit(self, kod, metin):
+        self.send_response(kod)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(metin.encode())

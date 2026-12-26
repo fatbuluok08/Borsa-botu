@@ -1,204 +1,77 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Yatırım360 | Kişisel Yatırım ve Birikim Merkezi">
-  <link rel="manifest" href="./manifest.json">
-  <title>Yatırım360 | Kişisel Yatırım ve Birikim Merkezi</title>
-  <style>
-    :root{color-scheme:dark;--bg:#0b1220;--panel:#141f30;--muted:#9aa9bd;--line:#263449;--accent:#65d6a5;--warn:#f4c56a;--danger:#ffb2a8}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:#eef4fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-    main{max-width:900px;margin:auto;padding:20px 15px 40px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-    h1{font-size:21px;margin:0}h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:0 0 7px}small,.muted{color:var(--muted)}
-    .pill{font-size:11px;border:1px solid var(--line);padding:6px 9px;border-radius:999px;color:var(--warn);white-space:nowrap}
-    .warning{border:1px solid #854b37;background:#38251f;color:#ffd0c4;border-radius:13px;padding:13px;line-height:1.5;margin:14px 0}
-    .hero{background:linear-gradient(135deg,#1c3046,#142234);border:1px solid var(--line);border-radius:17px;padding:18px;margin-bottom:13px}
-    .amount{font-size:31px;font-weight:750;letter-spacing:-1px;margin:7px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}
-    .value{font-size:20px;font-weight:700}.muted{font-size:12px;line-height:1.5}
-    nav{display:flex;gap:8px;overflow:auto;padding:3px 0 12px;margin:0 -2px}
-    nav a{color:#dce8f5;text-decoration:none;white-space:nowrap;background:var(--panel);border:1px solid var(--line);padding:9px 11px;border-radius:10px;font-size:13px}
-    section{margin-top:17px;scroll-margin-top:12px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-    .tag{font-size:10px;color:var(--warn);border:1px solid #66522d;border-radius:20px;padding:4px 7px;white-space:nowrap}
-    .item{padding:11px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.item:first-of-type{border-top:0}
-    .empty{color:var(--muted);font-size:13px;line-height:1.5}.legal{border:1px solid var(--line);border-radius:13px;padding:14px;color:#c7d2e1;font-size:12px;line-height:1.55}
-    footer{margin-top:20px;color:var(--muted);font-size:11px;line-height:1.5}
-    .auth-panel{max-width:430px;margin:10vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px}
-    .auth-panel h1{font-size:23px;margin-bottom:6px}.auth-panel p{color:var(--muted);font-size:13px;line-height:1.5}
-    .auth-panel label{display:block;margin:14px 0 6px;font-size:13px;color:#dce8f5}
-    .auth-panel input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#0b1220;color:#eef4fb;font:inherit}
-    .auth-panel button,.logout-btn{border:0;border-radius:10px;background:var(--accent);color:#092016;font-weight:700;padding:12px 16px;font:inherit;cursor:pointer}
-    .auth-panel button{width:100%;margin-top:17px}.auth-panel button:disabled{opacity:.6}
-    #authError{color:var(--danger);min-height:20px;font-size:13px;margin-top:10px}
-    .logout-btn{font-size:12px;padding:8px 11px;white-space:nowrap}
-    [hidden]{display:none!important}
-    @media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wide{grid-column:span 2}}
-    @media(max-width:420px){.amount{font-size:27px}main{padding:16px 12px 32px}.card{padding:12px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Borsa Sinyal</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#0b1220;color:#eef4fb;font:15px system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:22px}h2{font-size:16px;margin:22px 0 8px}
+.k{background:#141f30;border:1px solid #263449;border-radius:12px;padding:12px;margin:8px 0;line-height:1.6}
+.m{color:#9aa9bd;font-size:13px}.al{border-left:4px solid #65d6a5}.sat{border-left:4px solid #ffb2a8}
+input,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #263449;background:#0b1220;color:#eef4fb;font:inherit}
+button{background:#65d6a5;color:#092016;font-weight:700;border:0}[hidden]{display:none}
+</style>
 </head>
 <body>
 <main>
-  <section id="loginPanel" class="auth-panel" aria-labelledby="loginTitle">
-    <h1 id="loginTitle">Yatırım360</h1>
-    <p>Kişisel Yatırım ve Birikim Merkezi · Güvenli kullanıcı girişi</p>
-    <form id="loginForm">
-      <label for="loginEmail">E-posta</label>
-      <input id="loginEmail" type="email" autocomplete="username" required>
-      <label for="loginPassword">Parola</label>
-      <input id="loginPassword" type="password" autocomplete="current-password" required>
-      <button id="loginButton" type="submit">Giriş yap</button>
-      <div id="authError" role="alert" aria-live="polite"></div>
-    </form>
-    <p>Hesap oluşturma kapalıdır. Yalnızca önceden tanımlanmış kullanıcılar giriş yapabilir.</p>
-  </section>
-  <div id="appContent" hidden>
-  <header><div><h1>Yatırım360</h1><small>Kişisel Yatırım ve Birikim Merkezi</small></div><button class="logout-btn" id="logoutButton" type="button">Güvenli çıkış</button></header>
-
-  <div class="hero">
-    <small>Yatırım360 · Birikimlerini tek merkezden takip et</small>
-    <div class="amount">Portföy özeti hazırlanıyor</div>
-    <small>Gerçek varlık bakiyeleri güvenli veri katmanı kurulana kadar gösterilmez.</small>
-  </div>
-
-  <nav aria-label="Bölüm bağlantıları">
-    <a href="#overview">Genel Bakış</a><a href="#bist">BIST Sanal</a><a href="#bes">BES</a><a href="#funds">Fonlar</a><a href="#fx">Döviz & Altın</a><a href="#economy">Ekonomi</a>
-  </nav>
-
-  <section id="overview">
-    <div class="section-head"><h2>Genel bakış</h2><span class="tag">Veri bağlantısı bekleniyor</span></div>
-    <div class="grid">
-      <div class="card"><h3>Toplam birikim</h3><div class="value">— TL</div><div class="muted">Güvenli veri bağlantısı sonrası</div></div>
-      <div class="card"><h3>Toplam kâr / zarar</h3><div class="value">— TL</div><div class="muted">Nakit akışları dikkate alınacak</div></div>
-      <div class="card"><h3>Reel getiri</h3><div class="value">— %</div><div class="muted">Enflasyona göre</div></div>
-      <div class="card"><h3>Veri güncelliği</h3><div class="value">—</div><div class="muted">Kaynak ve zaman damgası gösterilecek</div></div>
-    </div>
-  </section>
-
-  <section id="bist" class="card">
-    <div class="section-head"><h2>BIST sanal portföy</h2><span class="tag">Sanal işlem</span></div>
-    <button type="button" id="botCalistir" class="logout-btn">Botu şimdi çalıştır</button>
-    <p id="botOzet" class="muted">Henüz veri yok</p>
-    <div id="botListe"></div>
-    <p class="empty">Sanal simülasyondur, yatırım tavsiyesi değildir. Gerçek emir gönderilmez.</p>
-  </section>
-
-  <section id="bes" class="card">
-    <div class="section-head"><h2>BES hesapları</h2><span class="tag">3 hesap için alan</span></div>
-    <div class="item"><span>BES hesabı 1</span><strong>Veri bekleniyor</strong></div>
-    <div class="item"><span>BES hesabı 2</span><strong>Veri bekleniyor</strong></div>
-    <div class="item"><span>BES hesabı 3</span><strong>Veri bekleniyor</strong></div>
-    <p class="empty">Katkı payı, devlet katkısı, fon dağılımı, kesintiler, XIRR ve enflasyona göre reel getiri ayrı hesaplanacak.</p>
-  </section>
-
-  <section id="funds" class="card">
-    <div class="section-head"><h2>Yatırım fonları</h2><span class="tag">Veri bekleniyor</span></div>
-    <p class="empty">Fon kodu, adet, alış maliyeti, güncel fiyat, toplam değer, gerçekleşmiş/gerçekleşmemiş kâr-zarar ve portföy dağılımı burada izlenecek.</p>
-  </section>
-
-  <section id="fx" class="card">
-    <div class="section-head"><h2>Döviz ve altın</h2><span class="tag">Canlı veri yok</span></div>
-    <div class="grid">
-      <div class="card"><h3>Dolar / TL</h3><div class="value">—</div></div>
-      <div class="card"><h3>Euro / TL</h3><div class="value">—</div></div>
-      <div class="card"><h3>Gram altın</h3><div class="value">—</div></div>
-      <div class="card"><h3>Ons altın</h3><div class="value">—</div></div>
-    </div>
-    <p class="empty">Grafikler ve portföyünün dolar, euro, altın karşısındaki alternatif getirisi güvenilir fiyat geçmişi bağlanınca hesaplanacak.</p>
-  </section>
-
-  <section id="economy" class="card">
-    <div class="section-head"><h2>Ekonomi ve faiz takibi</h2><span class="tag">Hazırlanacak</span></div>
-    <p class="empty">Enflasyon, politika faizi, faiz beklentileri ve piyasa senaryoları kaynak ve tarih belirtilerek izlenecek. Beklentiler kesin bilgi gibi sunulmayacak.</p>
-  </section>
-
-  <section class="legal">
-    <strong>Yasal bilgilendirme</strong><br>
-    Bu platform kişisel kullanım, yatırım takibi, finansal veri analizi ve sanal portföy simülasyonu amacıyla hazırlanmıştır. Sunulan göstergeler, analizler, tahminler ve sanal AL/SAT sinyalleri yatırım danışmanlığı veya yatırım tavsiyesi niteliğinde değildir. Platform gerçek para ile emir göndermez ve herhangi bir yatırım kuruluşu adına faaliyet göstermez. Veriler gecikmeli, hatalı veya eksik olabilir; geçmiş performans gelecekteki getirilerin garantisi değildir. Yatırım kararlarının sonuçları kullanıcıya aittir. Bu bilgilendirme tek başına hukuki muafiyet sağlamaz.
-  </section>
-
-  <footer>Hedef risk kuralları: işlem başına azami 50 TL risk, toplam açık risk 100 TL, en fazla 2 pozisyon, minimum 1:2 risk/getiri. Bu sürüm başlangıç arayüzüdür; piyasa veri sağlayıcıları, analiz motorları ve Telegram henüz etkin değildir.</footer>
-  </div>
+<h1>Borsa Sinyal</h1>
+<form id="giris">
+<input id="eposta" type="email" placeholder="E-posta" autocomplete="username" required>
+<input id="parola" type="password" placeholder="Parola" autocomplete="current-password" required>
+<button>Giriş yap</button><p id="hata" class="m" role="alert"></p>
+</form>
+<div id="panel" hidden>
+<button id="calistir">Botu şimdi çalıştır</button><p id="durum" class="m" role="status"></p>
+<div id="icerik"></div>
+<button id="cikis">Çıkış</button>
+</div>
+<p class="m">Sanal simülasyondur, yatırım tavsiyesi değildir, gerçek emir göndermez. Fiyatlar Yahoo Finance’ten gecikmeli alınır. Geçmiş testte bu kurallar faizi belirgin biçimde geçemedi.</p>
 </main>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const SUPABASE_URL = "https://tmmurjgycedfxjjmmqya.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6vAowyl5ziLMBa9YLWyqXQ_7EotY6CG";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-const loginPanel = document.getElementById("loginPanel");
-const appContent = document.getElementById("appContent");
-const loginForm = document.getElementById("loginForm");
-const loginButton = document.getElementById("loginButton");
-const authError = document.getElementById("authError");
-
-function showSignedIn(isSignedIn) {
-  loginPanel.hidden = isSignedIn;
-  appContent.hidden = !isSignedIn;
-  authError.textContent = "";
-  if (isSignedIn) yukle();
-}
-
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+const db = createClient("https://tmmurjgycedfxjjmmqya.supabase.co", "sb_publishable_6vAowyl5ziLMBa9YLWyqXQ_7EotY6CG");
+const $ = id => document.getElementById(id);
+const ekle = (etiket, metin, sinif = "") => {
+  const e = document.createElement(etiket); e.textContent = metin; e.className = sinif; $("icerik").append(e);
+};
+const bolum = (baslik, satirlar) => {
+  ekle("h2", baslik);
+  if (!satirlar.length) ekle("div", "Yok", "k m");
+  satirlar.forEach(([metin, sinif]) => ekle("div", metin, "k " + sinif));
+};
 async function yukle() {
-  const ozet = document.getElementById("botOzet"), liste = document.getElementById("botListe");
-  const { data, error } = await supabase.from("personal_records").select("data,updated_at")
-    .eq("record_type", "paper_trade").eq("title", "bot-durumu").maybeSingle();
-  if (error) { ozet.textContent = "Veri okunamadı: " + error.message; return; }
-  if (!data) return;
-  const { portfoy: p, tarama: t } = data.data;
-  const deger = Object.values(p.egri).at(-1) ?? p.nakit;
-  ozet.textContent = `Değer ${Math.round(deger)} TL · Nakit ${Math.round(p.nakit)} TL · Veri günü ${p.son_gun} · BIST 100 ${t.trend}`;
-  liste.textContent = "";
-  const yaz = (baslik, satirlar) => {
-    const h = document.createElement("h3"); h.textContent = baslik; liste.append(h);
-    for (const metin of satirlar.length ? satirlar : ["Yok"]) {
-      const d = document.createElement("div"); d.className = "item"; d.textContent = metin; liste.append(d);
-    }
-  };
-  yaz("Sinyal adayları", t.satirlar.map(r => `${r.Hisse} · ${r["Son kapanış"]} TL · stop ${r["Zarar-kes"]} · hedef ${r.Hedef} · ${r.Temel}`));
-  yaz("Açık pozisyonlar", Object.entries(p.pozisyon).map(([k, z]) => `${k} · ${+z.adet.toFixed(2)} adet · giriş ${z.giris.toFixed(2)} · stop ${z.stop.toFixed(2)} · hedef ${z.hedef.toFixed(2)}`));
-  yaz("Son işlemler", p.islemler.slice(-10).reverse().map(i => `${i.tarih} ${i.islem} ${i.hisse} ${i.fiyat} TL (${i.neden})`));
+  const { data, error } = await db.from("bot_state").select("data,updated_at").maybeSingle();
+  $("icerik").textContent = "";
+  if (error) return $("durum").textContent = "Veri okunamadı: " + error.message;
+  if (!data) return $("durum").textContent = "Henüz veri yok. Botu çalıştırın.";
+  const { portfoy: p, tarama: t } = data.data, deger = Object.values(p.egri).at(-1) ?? p.nakit;
+  $("durum").textContent = "Son çalışma: " + new Date(data.updated_at).toLocaleString("tr-TR");
+  ekle("div", `Portföy ${deger.toFixed(0)} TL (%${((deger / p.sermaye - 1) * 100).toFixed(2)}) · Nakit ${p.nakit.toFixed(0)} TL · Veri günü ${p.son_gun} · BIST 100: ${t.trend}`, "k");
+  bolum("Sanal AL emri (sonraki açılışta)", p.bekleyen.map(s => [`${s.hisse} · kapanış ${s.kapanis} · ${s.temel}`, "al"]));
+  bolum("Sinyal adayları (son 5 gün)", t.satirlar.map(r => [`${r.Hisse} · ${r["Sinyal günü"]} · fiyat ${r["Son kapanış"]} · zarar-kes ${r["Zarar-kes"]} · hedef ${r.Hedef} · ${r.Adet} adet · ${r.Temel}`, "al"]));
+  bolum("Açık pozisyonlar ve SAT seviyeleri", Object.entries(p.pozisyon).map(([k, z]) => [`${k} · ${+z.adet.toFixed(2)} adet · giriş ${z.giris.toFixed(2)} · son ${z.son.toFixed(2)} · zarar-kes ${z.stop.toFixed(2)} · hedef ${z.hedef.toFixed(2)}`, ""]));
+  bolum("İşlem geçmişi", p.islemler.slice(-20).reverse().map(i => [`${i.tarih} · ${i.islem} ${i.hisse} · ${i.adet} adet · ${i.fiyat} TL${i.islem === "SAT" ? " · " + i.neden : ""}`, i.islem === "AL" ? "al" : "sat"]));
 }
-
-document.getElementById("botCalistir").addEventListener("click", async (e) => {
-  const ozet = document.getElementById("botOzet");
-  e.target.disabled = true; ozet.textContent = "Bot çalışıyor, birkaç dakika sürebilir…";
-  const { data: { session } } = await supabase.auth.getSession();
-  const r = await fetch("/api/bot", { headers: { Authorization: "Bearer " + session.access_token } });
-  if (r.ok) await yukle(); else ozet.textContent = await r.text();
-  e.target.disabled = false;
-});
-
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  authError.textContent = "";
-  loginButton.disabled = true;
-  loginButton.textContent = "Giriş yapılıyor…";
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) authError.textContent = "Giriş başarısız. E-posta ve parolanı kontrol et.";
-  loginButton.disabled = false;
-  loginButton.textContent = "Giriş yap";
-});
-
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) authError.textContent = "Çıkış yapılamadı. Yeniden deneyin.";
-});
-
-const { data: { session } } = await supabase.auth.getSession();
-showSignedIn(Boolean(session));
-
-supabase.auth.onAuthStateChange((_event, session) => {
-  showSignedIn(Boolean(session));
-});
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-}
+$("giris").onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await db.auth.signInWithPassword({ email: $("eposta").value.trim(), password: $("parola").value });
+  $("hata").textContent = error ? "Giriş başarısız. E-posta ve parolayı kontrol edin." : "";
+};
+$("cikis").onclick = () => db.auth.signOut();
+$("calistir").onclick = async () => {
+  $("calistir").disabled = true;
+  $("durum").textContent = "Bot çalışıyor, birkaç dakika sürebilir…";
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    const r = await fetch("/api/calistir", { headers: { Authorization: "Bearer " + session.access_token } });
+    if (r.ok) await yukle(); else $("durum").textContent = await r.text();
+  } catch { $("durum").textContent = "Bağlantı kurulamadı."; }
+  $("calistir").disabled = false;
+};
+db.auth.onAuthStateChange((_olay, oturum) => setTimeout(() => {
+  $("giris").hidden = !!oturum; $("panel").hidden = !oturum; if (oturum) yukle();
+}, 0));
 </script>
 </body>
 </html>
