@@ -1,0 +1,11 @@
+{
+  "name": "Yatırım360 | Kişisel Yatırım ve Birikim Merkezi",
+  "short_name": "Yatırım360",
+  "description": "Kişisel yatırım ve birikim takip paneli",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "lang": "tr"
+}
