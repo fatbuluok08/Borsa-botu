@@ -19,10 +19,11 @@ for k in kodlar:
 if not veri:
     raise SystemExit("Veri alınamadı, biraz sonra tekrar deneyin.")
 son = max(d.index[-1] for d in veri.values())
+x100 = bot.endeks_ayarla()
 satirlar = []
 for k, d in veri.items():
     sinyal = d.al.tail(5)
-    if d.index[-1] != son or not sinyal.any():
+    if d.index[-1] != son or not sinyal.any() or not d.guc.iloc[-1] > bot.GUC.iloc[-1]:
         continue
     x = d.iloc[-1]
     atr = float(x.atr / x.Close)
@@ -32,14 +33,10 @@ for k, d in veri.items():
     risk = maliyet - stop * net
     puan, ozet = bot.temel(k)
     satirlar.append({"Hisse": k, "Sinyal günü": str(sinyal[sinyal].index[-1].date()), "Son kapanış": round(float(x.Close), 2),
-                     "Zarar-kes": round(stop, 2), "Hedef": round((maliyet + 2 * risk) / net, 2),
+                     "Zarar-kes": round(stop, 2), "Çıkış": "yükselen stop",
                      "Adet": max(0, int(min(bot.RISK / risk, bot.SERMAYE / bot.MAKS_POZ / maliyet))),
                      "Temel": ozet if puan is not None else "geçemedi / veri yetersiz"})
 satirlar.sort(key=lambda r: (r["Temel"].startswith("geçemedi"), -int(r["Sinyal günü"].replace("-", ""))))
-try:
-    e = yf.Ticker("XU100.IS").history(period="2y")["Close"].dropna()
-    trend = "yükseliş (200 günlük ortalamanın üstünde)" if e.iloc[-1] > e.tail(200).mean() else "zayıf (200 günlük ortalamanın altında)"
-except Exception:
-    trend = "bilinmiyor"
+trend = "zayıf: bot yeni alım yapmaz" if x100.index[-1] in bot.YASAK_GUN else "yükseliş: alım serbest"
 json.dump(dict(son=str(son.date()), taranan=len(veri), trend=trend, satirlar=satirlar),
           open("data/tarama.json", "w", encoding="utf-8"), ensure_ascii=False)

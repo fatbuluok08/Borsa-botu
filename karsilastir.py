@@ -16,49 +16,46 @@ ham = yf.download([k + ".IS" for k in kodlar], period="5y", auto_adjust=True, gr
 veri = {k: bot.gostergeler(ham[k + ".IS"]) for k in kodlar if k + ".IS" in ham.columns.get_level_values(0)}
 veri = {k: d for k, d in veri.items() if len(d) > 200}
 gunler = sorted(set().union(*[d.index for d in veri.values()]))[200:]
-x = yf.Ticker("XU100.IS").history(period="10y")["Close"]
-x.index = x.index.tz_localize(None).normalize()
-zayif = set(x.index[x <= x.rolling(200).mean()])
+x = bot.endeks_ayarla()
+zayif, guc = bot.YASAK_GUN, bot.GUC
 artis, once = {}, gunler[0]
 for g in gunler:
-    artis[g] = (1 + faiz.asof(g) / 100) ** ((g - once).days / 365)
+    artis[g] = (1 + 0.85 * faiz.asof(g) / 100) ** ((g - once).days / 365)
     once = g
 
-def kos(poz, risk, filtre=False, iz=False, nakit_faizi=False):
-    bot.MAKS_POZ, bot.RISK, bot.IZ_SUREN = poz, risk, iz
-    bot.YASAK_GUN = zayif if filtre else set()
+def kos(poz, risk, filtre, guclu, iz, fren):
+    bot.MAKS_POZ, bot.RISK, bot.IZ_SUREN, bot.FREN = poz, risk, iz, fren
+    bot.YASAK_GUN, bot.GUC = (zayif if filtre else set()), (guc if guclu else None)
     p = dict(nakit=bot.SERMAYE, pozisyon={}, bekleyen=[], islemler=[])
     egri = {}
     for g in gunler:
-        if nakit_faizi:
-            p["nakit"] *= artis[g]
+        p["nakit"] *= artis[g]
         bot.gun_isle(p, veri, g)
         bot.sinyal_uret(p, veri, g)
         egri[g] = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
-    return pd.Series(egri), sum(i["islem"] == "SAT" for i in p["islemler"])
+    return pd.Series(egri)
 
-def satir(ad, s, islem="-"):
-    a, b = s[:"2024-12-31"], s["2025-01-01":]
-    return {"Seçenek": ad, "2022-24 %": round((a.iloc[-1] / s.iloc[0] - 1) * 100),
-            "2025-26 %": round((b.iloc[-1] / a.iloc[-1] - 1) * 100),
-            "En büyük düşüş %": round((s / s.cummax() - 1).min() * 100), "İşlem": str(islem)}
+def satir(ad, s):
+    yil = s.groupby(s.index.year).last()
+    r = (yil / yil.shift().fillna(s.iloc[0]) - 1) * 100
+    return {"Seçenek": ad, **{str(y): round(float(r.get(y, 0))) for y in (2023, 2024, 2025, 2026)},
+            "En büyük düşüş %": round(float((s / s.cummax() - 1).min() * 100))}
 
-SECENEK = [("A: mevcut (2 poz, 50 TL)", (2, 50)), ("B: 5 poz, 150 TL", (5, 150)),
-           ("C: B + piyasa filtresi", (5, 150, True)), ("D: C + yükselen stop", (5, 150, True, True)),
-           ("E: D + boş nakit faizde", (5, 150, True, True, True))]
+SECENEK = [("A: ilk kurallar", (2, 50, False, False, False, False)),
+           ("E: önceki en iyi", (5, 150, True, False, True, False)),
+           ("F: KORUMA (botta aktif)", (3, 50, True, True, True, True)),
+           ("G: koruma, 5 pozisyon", (5, 75, True, True, True, True))]
 tablo, egriler = [], {}
 for ad, ayar in SECENEK:
-    s, n = kos(*ayar)
-    tablo.append(satir(ad, s, n))
+    s = kos(*ayar)
+    tablo.append(satir(ad, s))
     egriler[ad[0]] = s
 endeks = x.reindex(gunler).ffill().bfill()
+mevduat = pd.Series(artis).cumprod()
 tablo.append(satir("BIST 100", endeks))
-tablo.append(satir("Parayı faizde tutmak (brüt)", pd.Series(artis).cumprod()))
-# TÜFE: 2022-24 (Kas 2022'den) ve 2025 - Kas 2026
-tablo.append({"Seçenek": "Enflasyon (yaklaşık)", "2022-24 %": round((1.0288 * 1.0118 * 1.6477 * 1.4438 - 1) * 100),
-              "2025-26 %": round((1.3089 * 1.2894 - 1) * 100), "En büyük düşüş %": 0, "İşlem": "-"})
-egriler["BIST 100"] = endeks / endeks.iloc[0] * bot.SERMAYE
+tablo.append(satir("Faiz (tahmini net)", mevduat))
+tablo.append({"Seçenek": "Enflasyon (2026: Kasım'a kadar)", "2023": 65, "2024": 44, "2025": 31, "2026": 29, "En büyük düşüş %": 0})
+egriler["Faiz"] = mevduat * bot.SERMAYE
 e = pd.DataFrame(egriler).round(0)
 e.index = e.index.strftime("%Y-%m-%d")
 json.dump({"tablo": tablo, "egri": e.to_dict()}, open("data/karsilastirma.json", "w", encoding="utf-8"), ensure_ascii=False)
-print(pd.DataFrame(tablo).to_string(index=False))

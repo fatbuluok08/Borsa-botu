@@ -4,18 +4,30 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
-IZ_SUREN = False      # True: sabit hedef yerine yükselen zarar-kes
+IZ_SUREN = True      # True: sabit hedef yerine yükselen zarar-kes
 YASAK_GUN = set()     # yeni sinyal üretilmeyen günler (piyasa filtresi)
 # TCMB PPK karar günleri (2027 ilk yarı): karar günü ve önceki gün yeni alım yapılmaz
 PPK = [pd.Timestamp(t) for t in ("2027-01-21", "2027-03-18", "2027-04-22", "2027-06-10")]
 DOSYA = "data/portfoy.json"
-SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 2
+SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 3
+FREN = True           # zirveden %5 düşünce işlem riskini yarıya indir
+FAIZ_NET = 0.36 * 0.85  # boştaki nakit için varsayılan yıllık net faiz
+GUC = None            # BIST 100'ün 3 aylık getirisi
 MIN_CIRO = 50_000_000  # son 20 günde ortalama günlük işlem tutarı (TL)
 RISK, KAYMA = 50, 0.001  # işlem başı azami risk (TL), fiyat kayması
 
 def gostergeler(d):
     d = d.dropna().copy()
+    # BIST günlük sınırı ±%10: %25'i aşan sıçramalar veri hatası veya düzeltilmemiş bölünmedir
     c = d.Close
+    d = d[~(((c / c.shift() - 1).abs() > 0.25) & ((c.shift(-1) / c.shift() - 1).abs() < 0.15))]
+    r = d.Close / d.Close.shift()
+    kat = r.where((r - 1).abs() > 0.25, 1).fillna(1)[::-1].cumprod()[::-1].shift(-1).fillna(1)
+    for a in ("Open", "High", "Low", "Close"):
+        d[a] = d[a] * kat
+    d["Volume"] = d.Volume / kat
+    c = d.Close
+    d["guc"] = c / c.shift(63) - 1
     d["s50"], d["s200"] = c.rolling(50).mean(), c.rolling(200).mean()
     fark = c.diff()
     art = fark.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
@@ -83,7 +95,9 @@ def gun_isle(p, veri, gun):
         risk = maliyet - stop * net  # hisse başı risk, masraflar dahil
         hedef = (maliyet + 2 * risk) / net  # masraflardan sonra 1:2
         deger = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
-        adet = int(min(RISK / risk, min(deger / MAKS_POZ, p["nakit"]) / maliyet))
+        p["zirve"] = max(p.get("zirve", SERMAYE), deger)
+        butce = RISK / 2 if FREN and deger < 0.95 * p["zirve"] else RISK
+        adet = int(min(butce / risk, min(deger / MAKS_POZ, p["nakit"]) / maliyet))
         if stop <= 0 or adet < 1:
             continue
         p["nakit"] -= adet * maliyet
@@ -114,7 +128,7 @@ def sinyal_uret(p, veri, gun):
     if gun in YASAK_GUN:
         return
     adaylar = [(float(d.loc[gun].hacim), k, d.loc[:gun]) for k, d in veri.items()
-               if gun in d.index and k not in p["pozisyon"] and d.al.at[gun]]
+               if gun in d.index and k not in p["pozisyon"] and d.al.at[gun] and (GUC is None or d.guc.at[gun] > GUC.asof(gun))]
     if len(p["pozisyon"]) + len(p["bekleyen"]) >= MAKS_POZ:
         return
     puanli = []
@@ -129,7 +143,19 @@ def sinyal_uret(p, veri, gun):
         x = d.iloc[-1]
         p["bekleyen"].append(dict(hisse=k, kapanis=round(float(x.Close), 2), atr=float(x.atr / x.Close), temel=ozet))
 
+def endeks_ayarla():
+    """Piyasa filtresi ve güç kıyası için BIST 100 verisini yükler."""
+    global YASAK_GUN, GUC
+    x = yf.Ticker("XU100.IS").history(period="10y")["Close"].dropna()
+    x.index = x.index.tz_localize(None).normalize()
+    if len(x) < 200:
+        raise SystemExit("BIST 100 verisi alınamadı")
+    YASAK_GUN = set(x.index[x <= x.rolling(200).mean()])
+    GUC = x / x.shift(63) - 1
+    return x
+
 def main():
+    endeks_ayarla()
     kodlar = open("hisseler.txt").read().split()
     ham = yf.download([k + ".IS" for k in kodlar], period="2y", auto_adjust=True, group_by="ticker", progress=False)
     veri = {k: gostergeler(ham[k + ".IS"]) for k in kodlar if k + ".IS" in ham.columns.get_level_values(0)}
@@ -146,6 +172,8 @@ def main():
         gunler = gunler[:-1]  # gün henüz kapanmadı
     yeni = [g for g in gunler if str(g.date()) > p["son_gun"]] if p["son_gun"] else gunler[-1:]
     for g in yeni:
+        if p["son_gun"]:
+            p["nakit"] *= (1 + FAIZ_NET) ** ((g - pd.Timestamp(p["son_gun"])).days / 365)
         gun_isle(p, veri, g)
         sinyal_uret(p, veri, g)
         p["son_gun"] = str(g.date())
