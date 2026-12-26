@@ -47,11 +47,12 @@ def bilgiler():
     raise RuntimeError("Güncel fon listesi boş geldi")
 
 def ucret_oku(satir):
-    for anahtar, deger in satir.items():
-        a = anahtar.lower()
-        if ("uygulanan" in a or "yonetim" in a or "ucret" in a) and isinstance(deger, (int, float)) and 0 < deger < 15:
-            return deger
-    return None
+    """Uygulanan yıllık yönetim ücreti (%). TEFAS sayı ya da virgüllü metin döndürebilir."""
+    try:
+        v = float(str(satir.get("uygulananYu1Y")).replace("%", "").replace(",", ".").strip())
+    except ValueError:
+        return None
+    return v if 0 < v < 15 else None
 
 def topla():
     gun, bilgi = bilgiler()
