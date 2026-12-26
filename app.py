@@ -6,6 +6,19 @@ st.set_page_config(page_title="Sanal Portföyüm", layout="wide")
 st.title("Sanal portföyüm")
 st.subheader("Makro durum (25 Aralık 2026, elle girildi)")
 st.write("Politika faizi %36 · Kasım yıllık TÜFE %30,08 · Sıradaki PPK kararı 21 Ocak 2027")
+if st.button("Bugün tara"):
+    with st.spinner("Hisseler taranıyor..."):
+        r = subprocess.run([sys.executable, "tara.py"], capture_output=True, text=True)
+    if r.returncode:
+        st.error(r.stderr[-1500:])
+if os.path.exists("data/tarama.json"):
+    t = json.load(open("data/tarama.json", encoding="utf-8"))
+    st.write(f"Veri günü: {t['son']} · Taranan: {t['taranan']} hisse · BIST 100: {t['trend']}")
+    if t["satirlar"]:
+        st.dataframe(pd.DataFrame(t["satirlar"]), hide_index=True)
+    else:
+        st.write("Son 5 işlem gününde sinyal veren hisse yok.")
+    st.caption("Bunlar al tavsiyesi değil, kurallara uyan adaylardır. Strateji 2025-26 testinde faizin gerisinde kaldı.")
 if st.button("Seçenekleri karşılaştır"):
     with st.spinner("Test çalışıyor, birkaç dakika sürebilir..."):
         r = subprocess.run([sys.executable, "karsilastir.py"], capture_output=True, text=True)
