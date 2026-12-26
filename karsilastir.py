@@ -41,9 +41,9 @@ def satir(ad, s):
     return {"Seçenek": ad, **{str(y): round(float(r.get(y, 0))) for y in (2023, 2024, 2025, 2026)},
             "En büyük düşüş %": round(float((s / s.cummax() - 1).min() * 100))}
 
-SECENEK = [("A: ilk kurallar", (2, 50, False, False, False, False)),
+SECENEK = [("A: ilk kurallar (botta aktif)", (2, 50, False, False, False, False)),
            ("E: önceki en iyi", (5, 150, True, False, True, False)),
-           ("F: KORUMA (botta aktif)", (3, 50, True, True, True, True)),
+           ("F: koruma", (3, 50, True, True, True, True)),
            ("G: koruma, 5 pozisyon", (5, 75, True, True, True, True))]
 tablo, egriler = [], {}
 for ad, ayar in SECENEK:

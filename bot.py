@@ -4,13 +4,13 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
-IZ_SUREN = True      # True: sabit hedef yerine yükselen zarar-kes
+IZ_SUREN = False      # True: sabit hedef yerine yükselen zarar-kes
 YASAK_GUN = set()     # yeni sinyal üretilmeyen günler (piyasa filtresi)
 # TCMB PPK karar günleri (2027 ilk yarı): karar günü ve önceki gün yeni alım yapılmaz
 PPK = [pd.Timestamp(t) for t in ("2027-01-21", "2027-03-18", "2027-04-22", "2027-06-10")]
 DOSYA = "data/portfoy.json"
-SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 3
-FREN = True           # zirveden %5 düşünce işlem riskini yarıya indir
+SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 2
+FREN = False           # zirveden %5 düşünce işlem riskini yarıya indir
 FAIZ_NET = 0.36 * 0.85  # boştaki nakit için varsayılan yıllık net faiz
 GUC = None            # BIST 100'ün 3 aylık getirisi
 MIN_CIRO = 50_000_000  # son 20 günde ortalama günlük işlem tutarı (TL)
@@ -155,7 +155,6 @@ def endeks_ayarla():
     return x
 
 def main():
-    endeks_ayarla()
     kodlar = open("hisseler.txt").read().split()
     ham = yf.download([k + ".IS" for k in kodlar], period="2y", auto_adjust=True, group_by="ticker", progress=False)
     veri = {k: gostergeler(ham[k + ".IS"]) for k in kodlar if k + ".IS" in ham.columns.get_level_values(0)}

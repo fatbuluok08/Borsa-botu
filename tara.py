@@ -23,7 +23,7 @@ x100 = bot.endeks_ayarla()
 satirlar = []
 for k, d in veri.items():
     sinyal = d.al.tail(5)
-    if d.index[-1] != son or not sinyal.any() or not d.guc.iloc[-1] > bot.GUC.iloc[-1]:
+    if d.index[-1] != son or not sinyal.any():
         continue
     x = d.iloc[-1]
     atr = float(x.atr / x.Close)
@@ -33,10 +33,10 @@ for k, d in veri.items():
     risk = maliyet - stop * net
     puan, ozet = bot.temel(k)
     satirlar.append({"Hisse": k, "Sinyal günü": str(sinyal[sinyal].index[-1].date()), "Son kapanış": round(float(x.Close), 2),
-                     "Zarar-kes": round(stop, 2), "Çıkış": "yükselen stop",
+                     "Zarar-kes": round(stop, 2), "Hedef": round((maliyet + 2 * risk) / net, 2),
                      "Adet": max(0, int(min(bot.RISK / risk, bot.SERMAYE / bot.MAKS_POZ / maliyet))),
                      "Temel": ozet if puan is not None else "geçemedi / veri yetersiz"})
 satirlar.sort(key=lambda r: (r["Temel"].startswith("geçemedi"), -int(r["Sinyal günü"].replace("-", ""))))
-trend = "zayıf: bot yeni alım yapmaz" if x100.index[-1] in bot.YASAK_GUN else "yükseliş: alım serbest"
+trend = "zayıf (dikkat)" if x100.index[-1] in bot.YASAK_GUN else "yükseliş"
 json.dump(dict(son=str(son.date()), taranan=len(veri), trend=trend, satirlar=satirlar),
           open("data/tarama.json", "w", encoding="utf-8"), ensure_ascii=False)

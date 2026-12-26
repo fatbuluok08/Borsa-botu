@@ -18,7 +18,7 @@ if os.path.exists("data/tarama.json"):
         st.dataframe(pd.DataFrame(t["satirlar"]), hide_index=True)
     else:
         st.write("Son 5 işlem gününde sinyal veren hisse yok.")
-    st.caption("Bunlar al tavsiyesi değil, kurallara uyan adaylardır. Strateji 2025-26 testinde faizin gerisinde kaldı.")
+    st.caption("Bunlar al tavsiyesi değil, kurallara uyan adaylardır. Geçmiş testte bu kurallar faizi belirgin biçimde geçemedi.")
 if st.button("Seçenekleri karşılaştır"):
     with st.spinner("Test çalışıyor, birkaç dakika sürebilir..."):
         r = subprocess.run([sys.executable, "karsilastir.py"], capture_output=True, text=True)
