@@ -4,6 +4,10 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
+IZ_SUREN = False      # True: sabit hedef yerine yükselen zarar-kes
+YASAK_GUN = set()     # yeni sinyal üretilmeyen günler (piyasa filtresi)
+# TCMB PPK karar günleri (2027 ilk yarı): karar günü ve önceki gün yeni alım yapılmaz
+PPK = [pd.Timestamp(t) for t in ("2027-01-21", "2027-03-18", "2027-04-22", "2027-06-10")]
 DOSYA = "data/portfoy.json"
 SERMAYE, KOMISYON, MAKS_POZ = 5_000, 0.002, 2
 MIN_CIRO = 50_000_000  # son 20 günde ortalama günlük işlem tutarı (TL)
@@ -22,16 +26,9 @@ def gostergeler(d):
     tr = pd.concat([d.High - d.Low, (d.High - c.shift()).abs(), (d.Low - c.shift()).abs()], axis=1).max(axis=1)
     d["atr"] = tr.ewm(alpha=1/14, adjust=False).mean()
     d["hacim"] = d.Volume / d.Volume.rolling(20).mean()
+    d["al"] = ((c > d.s50) & (d.s50 > d.s200) & (d.macd > d.msin) & (d.macd.shift(3) <= d.msin.shift(3))
+               & d.rsi.between(45, 70) & (d.hacim > 1) & ((c * d.Volume).rolling(20).mean() >= MIN_CIRO))
     return d
-
-def teknik(d):
-    if len(d) < 200:
-        return False
-    if (d.Close * d.Volume).tail(20).mean() < MIN_CIRO:
-        return False
-    x, o = d.iloc[-1], d.iloc[-4]
-    return bool(x.Close > x.s50 > x.s200 and x.macd > x.msin and o.macd <= o.msin
-                and 45 <= x.rsi <= 70 and x.hacim > 1)
 
 def temel(kod):
     """Temel analiz puanı (0-1). Alınmayacak hisse için puan None döner."""
@@ -75,7 +72,8 @@ def gun_isle(p, veri, gun):
                     z[a] *= o
                 z["adet"] /= o
     # Dünkü sinyalleri bugünün açılışından al
-    for s in p["bekleyen"]:
+    ppk = any((t - gun).days in (0, 1) for t in PPK)
+    for s in [] if ppk else p["bekleyen"]:
         k = s["hisse"]
         if k not in bar or len(p["pozisyon"]) >= MAKS_POZ:
             continue
@@ -90,7 +88,7 @@ def gun_isle(p, veri, gun):
             continue
         p["nakit"] -= adet * maliyet
         p["pozisyon"][k] = dict(tarih=tarih, adet=adet, giris=f, son=f, ref=float(bar[k].Close),
-                                stop=stop, hedef=hedef)
+                                stop=stop, hedef=hedef, atr=s["atr"])
         kaydet("AL", k, adet, f, s["temel"])
     p["bekleyen"] = []
     # Çıkışlar (aynı gün ikisi de görülürse kötümser davran: önce stop)
@@ -100,7 +98,7 @@ def gun_isle(p, veri, gun):
         b, f = bar[k], None
         if b.Low <= z["stop"]:
             f, neden = min(float(b.Open), z["stop"]), "zarar-kes"
-        elif b.High >= z["hedef"]:
+        elif not IZ_SUREN and b.High >= z["hedef"]:
             f, neden = max(float(b.Open), z["hedef"]), "hedef"
         if f:
             f *= 1 - KAYMA
@@ -109,10 +107,14 @@ def gun_isle(p, veri, gun):
             del p["pozisyon"][k]
         else:
             z["son"] = float(b.Close)
+            if IZ_SUREN:
+                z["stop"] = max(z["stop"], z["son"] * (1 - 3 * z["atr"]))
 
 def sinyal_uret(p, veri, gun):
+    if gun in YASAK_GUN:
+        return
     adaylar = [(float(d.loc[gun].hacim), k, d.loc[:gun]) for k, d in veri.items()
-               if gun in d.index and k not in p["pozisyon"] and teknik(d.loc[:gun])]
+               if gun in d.index and k not in p["pozisyon"] and d.al.at[gun]]
     if len(p["pozisyon"]) + len(p["bekleyen"]) >= MAKS_POZ:
         return
     puanli = []

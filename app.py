@@ -4,17 +4,18 @@ import streamlit as st
 
 st.set_page_config(page_title="Sanal Portföyüm", layout="wide")
 st.title("Sanal portföyüm")
-if st.button("Geçmiş veri testini çalıştır"):
+st.subheader("Makro durum (25 Aralık 2026, elle girildi)")
+st.write("Politika faizi %36 · Kasım yıllık TÜFE %30,08 · Sıradaki PPK kararı 21 Ocak 2027")
+if st.button("Seçenekleri karşılaştır"):
     with st.spinner("Test çalışıyor, birkaç dakika sürebilir..."):
-        r = subprocess.run([sys.executable, "geritest.py"], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "karsilastir.py"], capture_output=True, text=True)
     if r.returncode:
         st.error(r.stderr[-1500:])
-
-if os.path.exists("data/geritest.json"):
-    t = json.load(open("data/geritest.json", encoding="utf-8"))
-    st.subheader("Geçmiş veri testi (temel eleme kapalı)")
-    st.dataframe(pd.DataFrame([(k, str(v)) for k, v in t["ozet"].items()], columns=["Ölçü", "Sonuç"]), hide_index=True)
+if os.path.exists("data/karsilastirma.json"):
+    t = json.load(open("data/karsilastirma.json", encoding="utf-8"))
+    st.dataframe(pd.DataFrame(t["tablo"]), hide_index=True)
     st.line_chart(pd.DataFrame(t["egri"]))
+
 if not os.path.exists("data/portfoy.json"):
     st.info("Henüz veri yok. GitHub'da Actions sekmesinden botu bir kez çalıştırın.")
     st.stop()
