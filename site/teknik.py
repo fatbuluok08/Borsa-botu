@@ -3,45 +3,51 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-def oyla(d):
-    d = d.dropna()
-    if len(d) < 210:
-        return None
+def oy_serisi(d):
+    """Her gün için 14 göstergenin AL (+1) / SAT (-1) / nötr (0) oyu."""
     c, h, l, v = d.Close, d.High, d.Low, d.Volume
-    x = c.iloc[-1]
-    s = lambda n: c.rolling(n).mean().iloc[-1]
+    s = lambda n: c.rolling(n).mean()
     e = lambda y, n: y.ewm(span=n, adjust=False).mean()
     w = lambda y: y.ewm(alpha=1/14, adjust=False).mean()
-    isaret = lambda y: int(np.sign(y))
-    esik = lambda y, alt, ust: 1 if y < alt else -1 if y > ust else 0
+    isaret = lambda y: np.sign(y).fillna(0)
+    esik = lambda y, alt, ust: pd.Series(np.where(y < alt, 1, np.where(y > ust, -1, 0)), index=y.index)
     rsi = 100 - 100 / (1 + w(c.diff().clip(lower=0)) / w((-c.diff()).clip(lower=0)))
     macd = e(c, 12) - e(c, 26)
     hh, ll = h.rolling(14).max(), l.rolling(14).min()
-    stok = ((c - ll) / (hh - ll) * 100).rolling(3).mean()
-    wr = -100 * (hh.iloc[-1] - x) / (hh.iloc[-1] - ll.iloc[-1])
     tp = (h + l + c) / 3
     sapma = tp.rolling(20).apply(lambda a: np.abs(a - a.mean()).mean(), raw=True)
-    cci = ((tp - tp.rolling(20).mean()) / (0.015 * sapma)).iloc[-1]
+    cci = (tp - tp.rolling(20).mean()) / (0.015 * sapma)
     akis, yon = tp * v, tp.diff()
     mfi = 100 - 100 / (1 + akis.where(yon > 0, 0).rolling(14).sum() / akis.where(yon < 0, 0).rolling(14).sum())
-    orta, std = c.rolling(20).mean().iloc[-1], c.rolling(20).std(ddof=0).iloc[-1]
+    orta, std = s(20), c.rolling(20).std(ddof=0)
     yuk, dus = h.diff(), -l.diff()
     tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
     atr = w(tr)
     pdi = 100 * w(yuk.where((yuk > dus) & (yuk > 0), 0)) / atr
     mdi = 100 * w(dus.where((dus > yuk) & (dus > 0), 0)) / atr
-    adx = w(100 * (pdi - mdi).abs() / (pdi + mdi)).iloc[-1]
+    adx = w(100 * (pdi - mdi).abs() / (pdi + mdi))
     obv = (np.sign(c.diff()).fillna(0) * v).cumsum()
     donusum = (h.rolling(9).max() + l.rolling(9).min()) / 2
     temel_cizgi = (h.rolling(26).max() + l.rolling(26).min()) / 2
-    a = ((donusum + temel_cizgi) / 2).shift(26).iloc[-1]
-    b = ((h.rolling(52).max() + l.rolling(52).min()) / 2).shift(26).iloc[-1]
-    oy = {"SMA20/50": isaret(s(20) - s(50)), "SMA50/200": isaret(s(50) - s(200)), "EMA12/26": isaret(macd.iloc[-1]),
-          "MACD": isaret((macd - e(macd, 9)).iloc[-1]), "RSI": esik(rsi.iloc[-1], 30, 70), "Stokastik": esik(stok.iloc[-1], 20, 80),
-          "Williams": esik(wr, -80, -20), "CCI": esik(cci, -100, 100), "MFI": esik(mfi.iloc[-1], 20, 80),
-          "Bollinger": esik(x, orta - 2 * std, orta + 2 * std), "ADX": isaret((pdi - mdi).iloc[-1]) if adx > 25 else 0,
-          "Ichimoku": 1 if x > max(a, b) else -1 if x < min(a, b) else 0,
-          "OBV": isaret(obv.iloc[-1] - obv.rolling(20).mean().iloc[-1]), "Momentum": isaret(x - c.iloc[-11])}
+    bulut = pd.concat([((donusum + temel_cizgi) / 2).shift(26), ((h.rolling(52).max() + l.rolling(52).min()) / 2).shift(26)], axis=1)
+    oy = pd.DataFrame({
+        "SMA20/50": isaret(s(20) - s(50)), "SMA50/200": isaret(s(50) - s(200)), "EMA12/26": isaret(macd),
+        "MACD": isaret(macd - e(macd, 9)), "RSI": esik(rsi, 30, 70), "Stokastik": esik(((c - ll) / (hh - ll) * 100).rolling(3).mean(), 20, 80),
+        "Williams": esik(-100 * (hh - c) / (hh - ll), -80, -20), "CCI": esik(cci, -100, 100), "MFI": esik(mfi, 20, 80),
+        "Bollinger": pd.Series(np.where(c < orta - 2 * std, 1, np.where(c > orta + 2 * std, -1, 0)), index=c.index),
+        "ADX": isaret(pdi - mdi).where(adx > 25, 0),
+        "Ichimoku": pd.Series(np.where(c > bulut.max(axis=1), 1, np.where(c < bulut.min(axis=1), -1, 0)), index=c.index),
+        "OBV": isaret(obv - obv.rolling(20).mean()), "Momentum": isaret(c - c.shift(10))})
+    return oy.astype(int), atr
+
+def oyla(d):
+    d = d.dropna()
+    if len(d) < 210:
+        return None
+    c, h, l = d.Close, d.High, d.Low
+    x = c.iloc[-1]
+    oylar, atr = oy_serisi(d)
+    oy = {k: int(o) for k, o in oylar.iloc[-1].items()}
     puan = sum(oy.values())
     karar = "Güçlü AL" if puan >= 6 else "AL" if puan >= 3 else "Güçlü SAT" if puan <= -6 else "SAT" if puan <= -3 else "NÖTR"
     ust, alt = h.tail(90).max(), l.tail(90).min()

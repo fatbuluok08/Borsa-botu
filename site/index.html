@@ -117,7 +117,7 @@ function tablo(baslik, kolonlar, satirlar) {
   });
 }
 let sekme = "genel", veri, secili;
-const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["kap", "KAP & Temettü"], ["faiz", "Faiz"]];
+const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["karne", "Sinyal Karnesi"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["kap", "KAP & Temettü"], ["faiz", "Faiz"]];
 function ciz() {
   const ic = $("icerik"); ic.textContent = ""; $("menu").textContent = "";
   el("b", "▲ panel", "", $("menu"));
@@ -173,6 +173,13 @@ function ciz() {
   } else if (sekme === "teknik") {
     const satir = x => [x.hisse, x.karar, x.puan, x.fiyat, x.destek, x.direnc, x.al.join(", "), x.sat.join(", ")];
     tablo("14 gösterge: tüm hisseler", ["Hisse", "Karar", "Puan", "Fiyat", "Destek", "Direnç", "AL diyen", "SAT diyen"], teknik.map(satir));
+  } else if (sekme === "karne") {
+    const kr = veri.karne || {};
+    if (kr.hata) el("div", "Karne güncellenemedi: " + kr.hata, "k sat");
+    el("div", `"Fark", sinyalden sonraki getirinin aynı dönemdeki sıradan bir günün getirisinden farkıdır (puan). AL için artı, SAT için eksi iyidir. Alım-satım masrafı yaklaşık 0,6 puan. ${kr.hisse || 0} hisse, herhangi bir günde 20 gün sonra yükselme oranı %${kr.taban ?? "–"}. Güncelleme: ${kr.tarih || "–"}.`, "k m");
+    tablo("Sinyal karnesi (yaklaşık 4 yıl)", ["Gösterge", "Yön", "Yorum", "5 gün fark", "20 gün fark", "2022–24", "2025–26", "20 günde yükselen %", "Sinyal sayısı"],
+      (kr.satirlar || []).map(x => [x.ad, x.yon, x.yorum, imza(x.f5), imza(x.f20), imza(x.d1), imza(x.d2), x.isabet, x.sayi]));
+    el("p", "Liste bugünün hisselerinden oluştuğu için sonuçlar olduğundan iyi görünebilir. Küçük farklar şans olabilir.", "m");
   } else if (sekme === "fon") {
     if (c) {
       tablo("Fonlarım", ["Kod", "Tür", "Adet", "Giriş", "Güncel", "K/Z TL", "K/Z %"], c.pozisyon.map(z => [z.kod, z.tur, z.adet, z.giris, z.son, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));

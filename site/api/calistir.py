@@ -97,7 +97,15 @@ def calis(onceki, takip=()):
         haber, kap_hata = kap.haberler(izle), ""
     except Exception as e:
         haber, kap_hata = onceki.get("kap", []), str(e)[:200]
-    rpc("bot_yaz", p_data={"kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    import karne
+    from datetime import date, timedelta
+    kr = onceki.get("karne") or {}
+    if kr.get("tarih", "") < str(date.today() - timedelta(days=7)):  # haftada bir
+        try:
+            kr = karne.hesapla(open("hisseler.txt").read().split())
+        except Exception as e:
+            kr = {**kr, "hata": str(e)[:200]}
+    rpc("bot_yaz", p_data={"karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
 
 class handler(BaseHTTPRequestHandler):
