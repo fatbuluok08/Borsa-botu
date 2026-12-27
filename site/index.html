@@ -117,7 +117,7 @@ function tablo(baslik, kolonlar, satirlar) {
   });
 }
 let sekme = "genel", veri, secili;
-const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["faiz", "Faiz"]];
+const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["kap", "KAP & Temettü"], ["faiz", "Faiz"]];
 function ciz() {
   const ic = $("icerik"); ic.textContent = ""; $("menu").textContent = "";
   el("b", "▲ panel", "", $("menu"));
@@ -149,13 +149,25 @@ function ciz() {
     teknik.map(x => x.hisse).sort().forEach(h => el("option", h, "", s).value = h);
     s.value = secili = secili || acik[0]?.[0] || p.bekleyen[0]?.hisse || teknik[0]?.hisse;
     const goster = () => { const x = teknik.find(y => y.hisse === s.value); if (!x?.seri) return; const ort = n => x.seri.map((_, i) => { const a = x.seri.slice(Math.max(0, i - n + 1), i + 1); return a.reduce((m, v) => m + v, 0) / a.length; }); kutu.innerHTML = cizgi([{ ad: "Fiyat", v: x.seri }, { ad: "20 gün ort.", v: ort(20) }], 180); el("p", `${x.karar} · destek ${sayi(x.destek)} · direnç ${sayi(x.direnc)} · Fibonacci %38/50/62: ${(x.fib || []).map(sayi).join(" / ")} · mum: ${x.mum?.join(", ") || "belirgin formasyon yok"}`, "m", kutu); };
-    s.onchange = () => { secili = s.value; goster(); }; goster();
+    const tv = el("a", "TradingView’da canlı grafiği aç ↗", "", k); tv.target = "_blank"; tv.rel = "noopener"; tv.style.color = "#60a5fa";
+    const bag = () => tv.href = "https://tr.tradingview.com/chart/?symbol=BIST%3A" + s.value;
+    s.onchange = () => { secili = s.value; goster(); bag(); }; goster(); bag();
     tablo("Açık pozisyonlar", ["Hisse", "Adet", "Giriş", "Güncel", "Zarar-kes", "Hedef", "K/Z TL", "K/Z %"], acik.map(([h, z]) => [h, z.adet, z.giris, z.son, z.stop, z.hedef, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
     tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(x => [x.hisse, x.kapanis, x.temel, etki(x.hisse)]));
     tablo("Kapanan işlemler", ["Tarih", "Hisse", "Giriş", "Çıkış", "K/Z TL", "Neden"], p.islemler.filter(i => i.islem === "SAT").reverse().map(i => [i.tarih, i.hisse, i.giris, i.fiyat, imza(i.kz), i.neden]));
     tablo("Sinyal adayları", ["Hisse", "Gün", "Fiyat", "Zarar-kes", "Hedef", "Temel"], t.satirlar.map(x => [x.Hisse, x["Sinyal günü"], x["Son kapanış"], x["Zarar-kes"], x.Hedef, x.Temel]));
     const g = [...acik.map(([h]) => h), ...p.bekleyen.map(x => x.hisse)].map(h => Object.keys(GRUP).find(k => GRUP[k].split(" ").includes(h))).filter(Boolean);
     if (new Set(g).size < g.length) el("div", "Sektör yoğunlaşması: birden fazla hisseniz aynı grupta.", "k sat");
+  } else if (sekme === "kap") {
+    tablo("Temettü (takip ettiğiniz hisseler)", ["Hisse", "Son temettü tarihi", "Pay başı TL", "Yaklaşan hak kullanımı"], (veri.temettu || []).map(x => [x.kod, x.son, x.tutar, x.yaklasan]));
+    const k = kart("KAP bildirimleri (son 4 gün)");
+    if (veri.kap_hata) el("div", "KAP güncellenemedi: " + veri.kap_hata, "r", k);
+    if (!veri.kap?.length) el("div", "Takip ettiğiniz hisselerde bildirim yok", "m", k);
+    (veri.kap || []).forEach(h => {
+      const d = el("div", "", h.temettu ? "k al" : "k", k);
+      el("div", `${h.kod} · ${h.tarih} · ${h.konu}`, "", d); if (h.ozet) el("div", h.ozet, "m", d);
+      const a = el("a", "KAP’ta aç ↗", "", d); a.href = "https://www.kap.org.tr/tr/Bildirim/" + Number(h.no); a.target = "_blank"; a.rel = "noopener"; a.style.color = "#60a5fa";
+    });
   } else if (sekme === "defter") {
     defter(teknik);
   } else if (sekme === "teknik") {

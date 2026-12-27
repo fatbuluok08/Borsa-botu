@@ -1,6 +1,8 @@
 """Borsa saatlerinde fiyat alarmlarını kontrol eder; tetiklenen alarm bir kez bildirilip silinir."""
-import json, os, urllib.request
+import json, os, sys, urllib.request
 from http.server import BaseHTTPRequestHandler
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 SB = "https://tmmurjgycedfxjjmmqya.supabase.co"
 ANAHTAR = "sb_publishable_6vAowyl5ziLMBa9YLWyqXQ_7EotY6CG"
@@ -22,8 +24,27 @@ def fiyat_al(kod):
     h = yf.Ticker(kod + ".IS").history(period="5d")["Close"].dropna()
     return round(float(h.iloc[-1]), 2) if len(h) else None
 
+def kap_kontrol(durum):
+    """Elinizdeki, bekleyen veya defterdeki hisselerde yeni KAP bildirimi varsa haber verir."""
+    import kap
+    p = (durum.get("data") or {}).get("portfoy") or {}
+    izle = set(durum.get("takip") or []) | set(p.get("pozisyon", {})) | {x["hisse"] for x in p.get("bekleyen", [])}
+    haber = kap.haberler(izle, 2) if izle else []
+    if not haber:
+        return 0
+    onceki = rpc("bot_kap_son", p_no=haber[0]["no"])
+    yeni = [h for h in haber if onceki and h["no"] > onceki][:5]
+    if yeni:
+        bildir("\n".join(f"KAP {h['kod']}: {h['konu']} https://www.kap.org.tr/tr/Bildirim/{h['no']}" for h in yeni))
+    return len(yeni)
+
 def kontrol():
-    alarmlar = rpc("bot_oku").get("alarmlar") or []
+    durum = rpc("bot_oku")
+    alarmlar = durum.get("alarmlar") or []
+    try:
+        kap_sayi = kap_kontrol(durum)
+    except Exception as e:
+        kap_sayi = f"KAP okunamadı ({type(e).__name__})"
     gelen = []
     for a in alarmlar:
         f = fiyat_al(a["kod"])
@@ -33,7 +54,7 @@ def kontrol():
         bildir("\n".join(m for _, m in gelen))
         for kimlik, _ in gelen:
             rpc("bot_alarm_sil", p_id=kimlik)
-    return f"{len(alarmlar)} alarm, {len(gelen)} tetiklendi"
+    return f"{len(alarmlar)} alarm, {len(gelen)} tetiklendi, yeni KAP: {kap_sayi}"
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):

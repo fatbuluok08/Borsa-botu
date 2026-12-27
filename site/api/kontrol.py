@@ -55,6 +55,8 @@ def kontrol():
         sorun.append("teknik analizde eksik hisse")
     if d.get("fonlar", {}).get("hata"):
         sorun.append("fon verisi: " + d["fonlar"]["hata"][:80])
+    if d.get("kap_hata"):
+        sorun.append("KAP haberleri alınamıyor")
     deger = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
     return sorun, f"Veri günü {p['son_gun']}, hisse portföyü {deger:.0f} TL, açık pozisyon {len(p['pozisyon'])}."
 
