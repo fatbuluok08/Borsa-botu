@@ -46,7 +46,7 @@ def haberler(once, p, cz, rapor):
         s.append(f"Haftalık rapor (başlangıçtan beri): hisse {deg('b')}, fon {deg('f')}, BIST 100 {deg('x')}")
     return "\n".join(s)
 
-def calis(onceki, alarmlar=()):
+def calis(onceki):
     import yfinance as yf
     import bot
     yf.set_tz_cache_location("/tmp")
@@ -89,11 +89,6 @@ def calis(onceki, alarmlar=()):
                            "f": round(cz["nakit"] + sum(z["adet"] * z["son"] for z in cz["pozisyon"]), 2) if cz else 5000,
                            "x": round(float(x.asof(p["son_gun"])), 2)}
     mesaj = haberler(onceki, p, cz, rapor)
-    fiyat = {r["hisse"]: r["fiyat"] for r in tk}
-    for a in alarmlar:
-        f = fiyat.get(a["kod"])
-        if f and (f >= a["fiyat"] if a["yon"] == "ustu" else f <= a["fiyat"]):
-            mesaj = (mesaj + "\n" if mesaj else "") + f"Fiyat alarmı: {a['kod']} {f} TL (hedef {a['fiyat']})"
     from datetime import datetime, timezone
     rpc("bot_yaz", p_data={"zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
@@ -103,8 +98,8 @@ class handler(BaseHTTPRequestHandler):
         try:
             durum = rpc("bot_oku")
             gelen = self.headers.get("authorization", "").removeprefix("Bearer ")
-            # İzin: ilk kurulum (veri yok), zamanlayıcı veya giriş yapmış sahip
-            yetkili = durum["data"] is None or "rapor" not in durum["data"] or gelen == os.environ["CRON_SECRET"]
+            # İzin: ilk kurulum (hiç veri yok), zamanlayıcı veya giriş yapmış sahip
+            yetkili = durum["data"] is None or gelen == os.environ["CRON_SECRET"]
             if not yetkili and gelen:
                 try:
                     kimlik = istek("/auth/v1/user", token=gelen)["id"]
@@ -114,7 +109,7 @@ class handler(BaseHTTPRequestHandler):
                     pass
             if not yetkili:
                 return self.yanit(401, "Yetkisiz")
-            calis(durum["data"], durum.get("alarmlar") or [])
+            calis(durum["data"])
             self.yanit(200, "Tamam")
         except BaseException as e:
             self.yanit(500, f"Hata: {type(e).__name__}: {e}"[:300])

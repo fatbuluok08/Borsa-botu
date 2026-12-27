@@ -181,8 +181,8 @@ function ciz() {
 }
 async function defter(teknik) {
   const k = kart("Alış kaydı veya fiyat alarmı ekle");
-  k.insertAdjacentHTML("beforeend", `<form><select name="tur"><option value="islem">Gerçek alışım</option><option value="alarm">Fiyat alarmı</option></select><select name="kod"></select><input name="adet" type="number" step="any" min="0" placeholder="Adet (alış için)"><input name="fiyat" type="number" step="any" min="0.01" placeholder="Alış fiyatı / alarm fiyatı" required><button>Kaydet</button></form><p class="r"></p>`);
-  const form = k.querySelector("form"), hata = k.querySelector("p");
+  k.insertAdjacentHTML("beforeend", `<form><select name="tur"><option value="islem">Gerçek alışım</option><option value="alarm">Fiyat alarmı</option></select><select name="kod"></select><input name="adet" type="number" step="any" min="0" placeholder="Adet (alış için)"><input name="fiyat" type="number" step="any" min="0.01" placeholder="Alış fiyatı / alarm fiyatı" required><button>Kaydet</button></form><p class="r"></p><p class="m">Alarm, borsa saatlerinde 30 dakikada bir kontrol edilir (veri 15 dk gecikmeli), bir kez bildirir ve silinir.</p>`);
+  const form = k.querySelector("form"), hata = k.querySelector("p.r");
   const fiyat = Object.fromEntries(teknik.map(x => [x.hisse, x.fiyat]));
   Object.keys(fiyat).sort().forEach(h => el("option", h, "", form.kod).value = h);
   form.onsubmit = async e => {
