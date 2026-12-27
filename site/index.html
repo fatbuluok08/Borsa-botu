@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Borsa Sinyal</title>
 <style>
-:root{color-scheme:dark}body{margin:0;background:#0b1220;color:#eef4fb;font:15px system-ui,sans-serif}
-main{max-width:720px;margin:auto;padding:16px}h1{font-size:22px}h2{font-size:16px;margin:22px 0 8px}
-.k{background:#141f30;border:1px solid #263449;border-radius:12px;padding:12px;margin:8px 0;line-height:1.6}
-.m{color:#9aa9bd;font-size:13px}.al{border-left:4px solid #65d6a5}.sat{border-left:4px solid #ffb2a8}
-input,button,select{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #263449;background:#0b1220;color:#eef4fb;font:inherit}
-button{background:#65d6a5;color:#092016;font-weight:700;border:0}[hidden]{display:none}
+:root{color-scheme:dark}body{margin:0;background:radial-gradient(900px 500px at 50% -100px,#16294a,#070d18);background-attachment:fixed;color:#eef4fb;font:15px system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:16px}h1{font-size:24px;letter-spacing:-.02em}h2{font-size:16px;margin:24px 0 8px}
+.k{background:#101b2e;border:1px solid #223252;border-radius:16px;padding:12px;margin:8px 0;line-height:1.55;box-shadow:0 6px 18px #0004}
+.m{color:#8fa3bf;font-size:13px}.al{border-left:4px solid #3ddc97}.sat{border-left:4px solid #ff8f85}
+input,button,select{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #223252;background:#0b1424;color:#eef4fb;font:inherit}
+button{background:#3ddc97;color:#04170f;font-weight:700;border:0}
+.sek{display:flex;gap:8px;position:sticky;top:0;background:#070d18ee;padding:4px 0}.sek button{background:#101b2e;color:#8fa3bf}.sek button.sec{background:#4f8cff;color:#fff}
+.oz{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.oz div{margin:0}.oz b{display:block;font-size:20px}
+.kay{overflow-x:auto;padding:4px 12px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid #1c2a45}th{color:#8fa3bf;font-weight:600}
+.y{color:#3ddc97;font-weight:600}.r{color:#ff8f85;font-weight:600}[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -23,7 +28,7 @@ button{background:#65d6a5;color:#092016;font-weight:700;border:0}[hidden]{displa
 </form>
 <div id="panel" hidden>
 <button id="calistir">Botu şimdi çalıştır</button><p id="durum" class="m" role="status"></p>
-<section class="k">
+<section class="k" id="faiz">
 <h2>Merkez Bankası faiz senaryosu</h2>
 <p class="m">25 Aralık 2026 itibarıyla politika faizi %36, sıradaki karar 21 Ocak 2027. Tepki, kararın beklentiden ne kadar saptığına bağlıdır.</p>
 <label class="m">Açıklanan karar<select id="karar"><option value="0">Faiz sabit</option><option value="-1">Faiz indirimi</option><option value="1">Faiz artırımı</option></select></label>
@@ -80,32 +85,61 @@ const bolum = (baslik, satirlar) => {
   if (!satirlar.length) ekle("div", "Yok", "k m");
   satirlar.forEach(([metin, sinif]) => ekle("div", metin, "k " + sinif));
 };
+let sekme = "borsa";
+const el = (t, m = "", c = "", ana = $("icerik")) => { const e = document.createElement(t); e.textContent = m; e.className = c; ana.append(e); return e; };
+const sayi = v => v == null ? "–" : v.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+const imza = v => v == null ? "–" : (v > 0 ? "+" : "") + sayi(v);
+const renk = v => /^\+|^(Güçlü )?AL$/.test(v) ? "y" : /^-\d|SAT|UZAK/.test(v) ? "r" : "";
+function tablo(baslik, kolonlar, satirlar) {
+  el("h2", baslik);
+  if (!satirlar.length) return el("div", "Henüz yok", "k m");
+  const t = el("table", "", "", el("div", "", "k kay"));
+  [kolonlar, ...satirlar].forEach((s, i) => {
+    const tr = el("tr", "", "", t);
+    s.forEach(v => { const m = typeof v === "number" ? sayi(v) : v ?? "–"; el(i ? "td" : "th", m, renk(m), tr); });
+  });
+}
+function ozet(kutular) {
+  const g = el("div", "", "oz");
+  kutular.forEach(([ad, deger]) => { const k = el("div", "", "k", g); el("span", ad, "m", k); el("b", deger, renk(deger), k); });
+}
 async function yukle() {
   const { data, error } = await db.from("bot_state").select("data,updated_at").maybeSingle();
   $("icerik").textContent = "";
   if (error) return $("durum").textContent = "Veri okunamadı: " + error.message;
   if (!data) return $("durum").textContent = "Henüz veri yok. Botu çalıştırın.";
-  const { portfoy: p, tarama: t } = data.data, deger = Object.values(p.egri).at(-1) ?? p.nakit;
   $("durum").textContent = "Son çalışma: " + new Date(data.updated_at).toLocaleString("tr-TR");
-  ekle("div", `Portföy ${deger.toFixed(0)} TL (%${((deger / p.sermaye - 1) * 100).toFixed(2)}) · Nakit ${p.nakit.toFixed(0)} TL · Veri günü ${p.son_gun} · BIST 100: ${t.trend}`, "k");
-  bolum("Sanal AL emri (sonraki açılışta)", p.bekleyen.map(s => [`${s.hisse} · kapanış ${s.kapanis} · ${s.temel} · faiz senaryosu: ${etki(s.hisse)}`, "al"]));
-  bolum("Sinyal adayları (son 5 gün)", t.satirlar.map(r => [`${r.Hisse} · ${r["Sinyal günü"]} · fiyat ${r["Son kapanış"]} · zarar-kes ${r["Zarar-kes"]} · hedef ${r.Hedef} · ${r.Adet} adet · ${r.Temel} · faiz senaryosu: ${etki(r.Hisse)}`, "al"]));
-  bolum("Açık pozisyonlar ve SAT seviyeleri", Object.entries(p.pozisyon).map(([k, z]) => [`${k} · ${+z.adet.toFixed(2)} adet · giriş ${z.giris.toFixed(2)} · son ${z.son.toFixed(2)} · zarar-kes ${z.stop.toFixed(2)} · hedef ${z.hedef.toFixed(2)}`, ""]));
-  const f = data.data.fonlar;
-  if (f) {
-    ekle("h2", "Fon sinyalleri");
-    if (f.hata) ekle("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
-    if (f.turler) {
-      const y = v => v == null ? "–" : "%" + v.toFixed(1);
-      ekle("div", `Politika faizi %36, yıllık enflasyon %30,08 (elle girildi): faiz enflasyonun üstünde olduğu için para piyasası fonu öne çıkan aday. Son 3 ayda en iyi giden tür: ${f.turler[0].ad}.`, "k al");
-      f.turler.forEach(t => {
-        ekle("h2", `${t.ad} · 1 ay ${y(t.g1)} · 3 ay ${y(t.g3)} · 6 ay ${y(t.g6)}`);
-        t.secim.forEach(s => ekle("div", `${s.neden}: ${s.kod} · ${s.ad} · 1 ay ${y(s.g1)} · 3 ay ${y(s.g3)} · ${s.kisi.toLocaleString("tr-TR")} yatırımcı${s.ucret == null ? "" : " · ücret %" + s.ucret}`, "k"));
-      });
-      ekle("p", `TEFAS verisi: ${f.tarih}. Getiriler stopaj öncesidir ve geleceği göstermez. Tür satırındaki oranlar o türdeki fonların ortancasıdır. SPK’nın 17 Eylül 2026’da kapattığı 7 portföy şirketinin fonları listeye alınmaz; almadan önce fonun durumunu TEFAS’tan kontrol edin.`, "m");
+  const { portfoy: p, tarama: t, fonlar: f = {}, teknik = [], cuzdan: c } = data.data;
+  const sek = el("div", "", "sek");
+  [["borsa", "📈 Borsa"], ["fon", "💼 Fonlar"]].forEach(([s, ad]) => { el("button", ad, sekme === s ? "sec" : "", sek).onclick = () => { sekme = s; yukle(); }; });
+  $("faiz").hidden = sekme !== "borsa";
+  if (sekme === "borsa") {
+    const acik = Object.entries(p.pozisyon), deger = p.nakit + acik.reduce((a, [, z]) => a + z.adet * z.son, 0);
+    ozet([["Portföy", sayi(deger) + " TL"], ["Kâr / zarar", imza(deger - p.sermaye) + " TL"], ["Nakit", sayi(p.nakit) + " TL"], ["BIST 100", t.trend]]);
+    tablo("Açık pozisyonlar", ["Hisse", "Adet", "Giriş", "Güncel", "Zarar-kes", "Hedef", "K/Z TL", "K/Z %"],
+      acik.map(([k, z]) => [k, z.adet, z.giris, z.son, z.stop, z.hedef, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
+    tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(s => [s.hisse, s.kapanis, s.temel, etki(s.hisse)]));
+    tablo("Kapanan işlemler", ["Tarih", "Hisse", "Giriş", "Çıkış", "K/Z TL", "Neden"], p.islemler.filter(i => i.islem === "SAT").reverse().map(i => [i.tarih, i.hisse, i.giris, i.fiyat, imza(i.kz), i.neden]));
+    tablo("Sinyal adayları (son 5 gün)", ["Hisse", "Gün", "Fiyat", "Zarar-kes", "Hedef", "Temel", "Faiz etkisi"], t.satirlar.map(r => [r.Hisse, r["Sinyal günü"], r["Son kapanış"], r["Zarar-kes"], r.Hedef, r.Temel, etki(r.Hisse)]));
+    const gorunum = (baslik, liste) => tablo(baslik, ["Hisse", "Karar", "Puan", "Fiyat", "Destek", "Direnç", "AL diyen", "SAT diyen"],
+      liste.map(r => [r.hisse, r.karar, r.puan, r.fiyat, r.destek, r.direnc, r.al.join(", "), r.sat.join(", ")]));
+    gorunum("Teknik görünüm: en güçlü 15 (14 gösterge)", teknik.slice(0, 15));
+    gorunum("En zayıf 10", teknik.slice(-10).reverse());
+  } else {
+    if (c) {
+      const deger = c.nakit + c.pozisyon.reduce((a, z) => a + z.adet * z.son, 0);
+      ozet([["Fon cüzdanı", sayi(deger) + " TL"], ["Kâr / zarar", imza(deger - c.sermaye) + " TL"], ["Nakit", sayi(c.nakit) + " TL"]]);
+      tablo("Fonlarım", ["Kod", "Tür", "Adet", "Giriş", "Güncel", "K/Z TL", "K/Z %"], c.pozisyon.map(z => [z.kod, z.tur, z.adet, z.giris, z.son, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
+      tablo("Pazartesiden itibaren alınacak", ["Kod", "Fon", "Tutar TL"], c.bekleyen.map(b => [b.kod, b.ad, b.tutar]));
+      tablo("Fon işlemleri", ["Tarih", "İşlem", "Kod", "Adet", "Fiyat", "K/Z TL"], c.islemler.map(i => [i.tarih, i.islem, i.kod, i.adet, i.fiyat, imza(i.kz)]));
     }
+    if (f.hata) el("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
+    const tur = f.turler || [];
+    tablo("Fon türleri (ortanca getiri %)", ["Tür", "1 ay", "3 ay", "6 ay", "Fon sayısı"], tur.map(x => [x.ad, imza(x.g1), imza(x.g3), imza(x.g6), x.sayi]));
+    tablo("Fon sinyalleri", ["Tür", "Ölçüt", "Kod", "Sinyal", "1 ay %", "3 ay %", "Ücret %", "Yatırımcı", "Fon adı"],
+      tur.flatMap(x => x.secim.map(s => [x.ad, s.neden, s.kod, s.sinyal, imza(s.g1), imza(s.g3), s.ucret, s.kisi, s.ad])));
+    el("p", "Sinyal kuralı: 1 ve 3 ayda ekside olan fon UZAK DUR, para piyasasını geçen AL, diğerleri BEKLE. TEFAS verisi " + (f.tarih || "–") + ", getiriler stopaj öncesi. SPK’nın 17 Eylül 2026’da kapattığı 7 şirketin fonları listede yok.", "m");
   }
-  bolum("İşlem geçmişi", p.islemler.slice(-20).reverse().map(i => [`${i.tarih} · ${i.islem} ${i.hisse} · ${i.adet} adet · ${i.fiyat} TL${i.islem === "SAT" ? " · " + i.neden : ""}`, i.islem === "AL" ? "al" : "sat"]));
 }
 $("giris").onsubmit = async e => {
   e.preventDefault();

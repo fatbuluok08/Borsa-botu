@@ -57,7 +57,7 @@ def ucret_oku(satir):
         return None
     return v if 0 < v < 15 else None
 
-def topla():
+def topla(tutulan=()):
     gun, bilgi = bilgiler()
     time.sleep(2)
     getiri = getiriler()
@@ -76,9 +76,19 @@ def topla():
             continue
         tur = next((t for t, kelimeler in TURLER if any(k in ad for k in kelimeler)), None)
         if tur:
-            fonlar.setdefault(tur, []).append(dict(kod=kod, ad=s.get("fonUnvan"), kisi=int(kisi), ucret=ucret_harita.get(kod),
+            fonlar.setdefault(tur, []).append(dict(fiyat=(bilgi.get(kod) or {}).get("fiyat"), kod=kod, ad=s.get("fonUnvan"), kisi=int(kisi), ucret=ucret_harita.get(kod),
                                                    g1=s.get("getiri1a"), g3=s.get("getiri3a"), g6=s.get("getiri6a")))
     turler = []
+    orta_deger = lambda l, a: statistics.median([f[a] for f in l])
+    pp = fonlar.get("Para piyasası")
+    for tur, l in fonlar.items():
+        for f in l:
+            if f["g1"] < 0 and f["g3"] < 0:
+                f["sinyal"] = "UZAK DUR"
+            elif pp and f["g3"] >= orta_deger(pp, "g3") and (tur == "Para piyasası" or f["g1"] >= orta_deger(pp, "g1")):
+                f["sinyal"] = "AL"
+            else:
+                f["sinyal"] = "BEKLE"
     for tur, liste in fonlar.items():
         orta = lambda a: round(statistics.median(v), 2) if (v := [f[a] for f in liste if f[a] is not None]) else None
         secim = [("En çok yatırımcı", max(liste, key=lambda f: f["kisi"]))]
@@ -90,5 +100,6 @@ def topla():
                            secim=[dict(neden=n, **f) for n, f in secim]))
     if not turler:
         raise RuntimeError("Fonlar sınıflandırılamadı")
-    return dict(tarih=gun, turler=sorted(turler, key=lambda t: -(t["g3"] or -999)),
+    kodlar = {s["kod"] for t in turler for s in t["secim"]} | set(tutulan)
+    return dict(tarih=gun, fiyatlar={k: bilgi[k].get("fiyat") for k in kodlar if k in bilgi}, turler=sorted(turler, key=lambda t: -(t["g3"] or -999)),
                 alanlar=dict(getiri=list(getiri[0]), ucret=list(ucret[0]) if ucret else [], durum=sorted({str(s.get("tefasDurum")) for s in getiri})))

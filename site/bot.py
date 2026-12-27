@@ -57,6 +57,8 @@ def temel(kod):
         ("kâr marjı", i.get("profitMargins"), lambda v: v >= 0.08),
         ("satış büyümesi", i.get("revenueGrowth"), lambda v: v > 0),
         ("borç/özkaynak", i.get("debtToEquity"), lambda v: v <= 150),
+        ("FD/FAVÖK", i.get("enterpriseToEbitda"), lambda v: 0 < v <= 10),
+        ("aktif kârlılığı", i.get("returnOnAssets"), lambda v: v >= 0.05),
         ("cari oran", i.get("currentRatio"), lambda v: v >= 1),
     ]
     sonuc = [(ad, gecti(v)) for ad, v, gecti in olcutler if v is not None]
@@ -118,6 +120,8 @@ def gun_isle(p, veri, gun):
             f *= 1 - KAYMA
             p["nakit"] += z["adet"] * f * (1 - KOMISYON)
             kaydet("SAT", k, round(z["adet"], 2), f, neden)
+            p["islemler"][-1].update(giris=round(float(z["giris"]), 2),
+                                     kz=round(float(z["adet"] * (f * (1 - KOMISYON) - z["giris"] * (1 + KOMISYON))), 2))
             del p["pozisyon"][k]
         else:
             z["son"] = float(b.Close)

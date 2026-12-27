@@ -32,12 +32,30 @@ def calis(onceki):
     bot.YASAK_GUN = set()
     bot.main()
     runpy.run_path(os.path.join(KOK, "tara.py"))
-    import fon
+    import cuzdan, fon, teknik
+    onceki = onceki or {}
+    p = json.load(open(bot.DOSYA))
     try:
-        fonlar = fon.topla()
+        tk = teknik.tablo(open("hisseler.txt").read().split())
+    except Exception:
+        tk = onceki.get("teknik", [])
+    # İlk deneme alımı: teknik puanı en yüksek, temel analizden geçen 2 hisse sonraki açılışta alınır
+    if tk and not p.get("deneme") and not p["pozisyon"] and not p["bekleyen"]:
+        for r in tk:
+            if len(p["bekleyen"]) >= 2 or r["puan"] <= 0:
+                break
+            puan, ozet = bot.temel(r["hisse"])
+            if puan is not None:
+                p["bekleyen"].append(dict(hisse=r["hisse"], kapanis=r["fiyat"], atr=r["atr"], temel=ozet + " · deneme alımı"))
+        if p["bekleyen"]:
+            p["deneme"] = p["son_gun"]
+    eski = onceki.get("cuzdan")
+    try:
+        fonlar = fon.topla([z["kod"] for z in (eski or {}).get("pozisyon", []) + (eski or {}).get("bekleyen", [])])
+        cz = cuzdan.islet(eski, fonlar)
     except Exception as e:
-        fonlar = {**(onceki or {}).get("fonlar", {}), "hata": str(e)[:300]}
-    rpc("bot_yaz", p_data={"fonlar": fonlar, "portfoy": json.load(open(bot.DOSYA)), "tarama": json.load(open("data/tarama.json"))})
+        fonlar, cz = {**onceki.get("fonlar", {}), "hata": str(e)[:300]}, eski
+    rpc("bot_yaz", p_data={"portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -45,7 +63,7 @@ class handler(BaseHTTPRequestHandler):
             durum = rpc("bot_oku")
             gelen = self.headers.get("authorization", "").removeprefix("Bearer ")
             # İzin: ilk kurulum (veri yok), zamanlayıcı veya giriş yapmış sahip
-            yetkili = durum["data"] is None or "fonlar" not in durum["data"] or gelen == os.environ["CRON_SECRET"]
+            yetkili = durum["data"] is None or "teknik" not in durum["data"] or gelen == os.environ["CRON_SECRET"]
             if not yetkili and gelen:
                 try:
                     yetkili = istek("/auth/v1/user", token=gelen)["id"] == durum["owner"]
