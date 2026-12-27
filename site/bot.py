@@ -59,6 +59,7 @@ def temel(kod):
         ("borç/özkaynak", i.get("debtToEquity"), lambda v: v <= 150),
         ("FD/FAVÖK", i.get("enterpriseToEbitda"), lambda v: 0 < v <= 10),
         ("aktif kârlılığı", i.get("returnOnAssets"), lambda v: v >= 0.05),
+        ("serbest nakit akışı", i.get("freeCashflow"), lambda v: v > 0),
         ("cari oran", i.get("currentRatio"), lambda v: v >= 1),
     ]
     sonuc = [(ad, gecti(v)) for ad, v, gecti in olcutler if v is not None]

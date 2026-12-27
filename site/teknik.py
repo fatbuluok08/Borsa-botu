@@ -44,7 +44,20 @@ def oyla(d):
           "OBV": isaret(obv.iloc[-1] - obv.rolling(20).mean().iloc[-1]), "Momentum": isaret(x - c.iloc[-11])}
     puan = sum(oy.values())
     karar = "Güçlü AL" if puan >= 6 else "AL" if puan >= 3 else "Güçlü SAT" if puan <= -6 else "SAT" if puan <= -3 else "NÖTR"
-    return dict(seri=[round(float(y), 2) for y in c.tail(90)], karar=karar, puan=puan, fiyat=round(float(x), 2), atr=float(atr.iloc[-1] / x),
+    ust, alt = h.tail(90).max(), l.tail(90).min()
+    o1, c1, o2, c2 = d.Open.iloc[-2], c.iloc[-2], d.Open.iloc[-1], x
+    govde, boy = abs(c2 - o2), h.iloc[-1] - l.iloc[-1]
+    mum = []
+    if boy > 0 and govde <= 0.1 * boy:
+        mum.append("Doji")
+    if boy > 0 and min(o2, c2) - l.iloc[-1] >= 2 * govde and h.iloc[-1] - max(o2, c2) <= govde:
+        mum.append("Çekiç")
+    if c1 < o1 and c2 > o2 and c2 >= o1 and o2 <= c1:
+        mum.append("Yutan boğa")
+    if c1 > o1 and c2 < o2 and o2 >= c1 and c2 <= o1:
+        mum.append("Yutan ayı")
+    fib = [round(float(ust - (ust - alt) * k), 2) for k in (0.382, 0.5, 0.618)]
+    return dict(mum=mum, fib=fib, seri=[round(float(y), 2) for y in c.tail(90)], karar=karar, puan=puan, fiyat=round(float(x), 2), atr=float(atr.iloc[-1] / x),
                 destek=round(float(l.tail(20).min()), 2), direnc=round(float(h.tail(20).max()), 2),
                 al=[k for k, o in oy.items() if o > 0], sat=[k for k, o in oy.items() if o < 0])
 

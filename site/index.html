@@ -35,7 +35,8 @@ h1{font-size:21px;margin:6px 0}h2{font-size:15px;margin:2px 0 8px}.m{color:#8598
 <button>Doğrula</button><p id="mfahata" class="r" role="alert"></p>
 </form>
 <div id="panel" hidden>
-<p id="durum" class="m" role="status"></p>
+<button id="calistir">Botu şimdi çalıştır</button>
+<p id="durum" class="k" role="status"></p>
 <section class="k" id="faiz" hidden>
 <h2>Merkez Bankası faiz senaryosu</h2>
 <p class="m">25 Aralık 2026 itibarıyla politika faizi %36, sıradaki karar 21 Ocak 2027. Tepki, kararın beklentiden ne kadar saptığına bağlıdır.</p>
@@ -45,7 +46,6 @@ h1{font-size:21px;margin:6px 0}h2{font-size:15px;margin:2px 0 8px}.m{color:#8598
 <p class="m">Genel eğilimdir, garanti değildir. Botun alım kurallarını değiştirmez.</p>
 </section>
 <div id="icerik"></div>
-<button id="calistir">Botu şimdi çalıştır</button>
 <button id="cikis">Çıkış</button>
 </div>
 <p class="m">Sanal simülasyondur, yatırım tavsiyesi değildir. Veriler gecikmeli ve resmi lisanslı değildir.</p>
@@ -117,7 +117,7 @@ function tablo(baslik, kolonlar, satirlar) {
   });
 }
 let sekme = "genel", veri, secili;
-const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["faiz", "Faiz"]];
+const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["faiz", "Faiz"]];
 function ciz() {
   const ic = $("icerik"); ic.textContent = ""; $("menu").textContent = "";
   el("b", "▲ panel", "", $("menu"));
@@ -148,12 +148,16 @@ function ciz() {
     const s = el("select", "", "", k), kutu = el("div", "", "", k);
     teknik.map(x => x.hisse).sort().forEach(h => el("option", h, "", s).value = h);
     s.value = secili = secili || acik[0]?.[0] || p.bekleyen[0]?.hisse || teknik[0]?.hisse;
-    const goster = () => { const x = teknik.find(y => y.hisse === s.value); if (!x?.seri) return; const ort = n => x.seri.map((_, i) => { const a = x.seri.slice(Math.max(0, i - n + 1), i + 1); return a.reduce((m, v) => m + v, 0) / a.length; }); kutu.innerHTML = cizgi([{ ad: "Fiyat", v: x.seri }, { ad: "20 gün ort.", v: ort(20) }], 180); el("p", `${x.karar} · destek ${sayi(x.destek)} · direnç ${sayi(x.direnc)}`, "m", kutu); };
+    const goster = () => { const x = teknik.find(y => y.hisse === s.value); if (!x?.seri) return; const ort = n => x.seri.map((_, i) => { const a = x.seri.slice(Math.max(0, i - n + 1), i + 1); return a.reduce((m, v) => m + v, 0) / a.length; }); kutu.innerHTML = cizgi([{ ad: "Fiyat", v: x.seri }, { ad: "20 gün ort.", v: ort(20) }], 180); el("p", `${x.karar} · destek ${sayi(x.destek)} · direnç ${sayi(x.direnc)} · Fibonacci %38/50/62: ${(x.fib || []).map(sayi).join(" / ")} · mum: ${x.mum?.join(", ") || "belirgin formasyon yok"}`, "m", kutu); };
     s.onchange = () => { secili = s.value; goster(); }; goster();
     tablo("Açık pozisyonlar", ["Hisse", "Adet", "Giriş", "Güncel", "Zarar-kes", "Hedef", "K/Z TL", "K/Z %"], acik.map(([h, z]) => [h, z.adet, z.giris, z.son, z.stop, z.hedef, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
     tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(x => [x.hisse, x.kapanis, x.temel, etki(x.hisse)]));
     tablo("Kapanan işlemler", ["Tarih", "Hisse", "Giriş", "Çıkış", "K/Z TL", "Neden"], p.islemler.filter(i => i.islem === "SAT").reverse().map(i => [i.tarih, i.hisse, i.giris, i.fiyat, imza(i.kz), i.neden]));
     tablo("Sinyal adayları", ["Hisse", "Gün", "Fiyat", "Zarar-kes", "Hedef", "Temel"], t.satirlar.map(x => [x.Hisse, x["Sinyal günü"], x["Son kapanış"], x["Zarar-kes"], x.Hedef, x.Temel]));
+    const g = [...acik.map(([h]) => h), ...p.bekleyen.map(x => x.hisse)].map(h => Object.keys(GRUP).find(k => GRUP[k].split(" ").includes(h))).filter(Boolean);
+    if (new Set(g).size < g.length) el("div", "Sektör yoğunlaşması: birden fazla hisseniz aynı grupta.", "k sat");
+  } else if (sekme === "defter") {
+    defter(teknik);
   } else if (sekme === "teknik") {
     const satir = x => [x.hisse, x.karar, x.puan, x.fiyat, x.destek, x.direnc, x.al.join(", "), x.sat.join(", ")];
     tablo("14 gösterge: tüm hisseler", ["Hisse", "Karar", "Puan", "Fiyat", "Destek", "Direnç", "AL diyen", "SAT diyen"], teknik.map(satir));
@@ -174,6 +178,30 @@ function ciz() {
     const [bs, fs, xs] = ["b", "f", "x"].map(a => r.map(v => v[a]));
     tablo("Haftalık rapor (%)", ["Hafta", "Hisse botu", "Fon", "BIST 100", "Faiz"], Object.keys(son).map((h, j) => [h, deg(bs, j), deg(fs, j), deg(xs, j), deg(faizEgri, j)]));
   }
+}
+async function defter(teknik) {
+  const k = kart("Alış kaydı veya fiyat alarmı ekle");
+  k.insertAdjacentHTML("beforeend", `<form><select name="tur"><option value="islem">Gerçek alışım</option><option value="alarm">Fiyat alarmı</option></select><select name="kod"></select><input name="adet" type="number" step="any" min="0" placeholder="Adet (alış için)"><input name="fiyat" type="number" step="any" min="0.01" placeholder="Alış fiyatı / alarm fiyatı" required><button>Kaydet</button></form><p class="r"></p>`);
+  const form = k.querySelector("form"), hata = k.querySelector("p");
+  const fiyat = Object.fromEntries(teknik.map(x => [x.hisse, x.fiyat]));
+  Object.keys(fiyat).sort().forEach(h => el("option", h, "", form.kod).value = h);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const tur = form.tur.value, kod = form.kod.value, f = +form.fiyat.value;
+    if (tur === "islem" && !(+form.adet.value > 0)) return hata.textContent = "Adet girin.";
+    const { error } = await db.from("kayit").insert({ tur, kod, fiyat: f, adet: tur === "islem" ? +form.adet.value : null, yon: tur === "alarm" ? (f > fiyat[kod] ? "ustu" : "alti") : null });
+    if (error) hata.textContent = "Kaydedilemedi: " + error.message; else ciz();
+  };
+  const { data = [] } = await db.from("kayit").select("*").order("id");
+  if (sekme !== "defter") return;
+  const liste = kart("Kayıtlarım");
+  if (!data?.length) return el("div", "Henüz yok", "m", liste);
+  data.forEach(r => {
+    const son = fiyat[r.kod], s = el("div", "", "k", liste);
+    el("div", r.tur === "islem" ? `${r.kod} · ${sayi(r.adet)} adet · alış ${sayi(r.fiyat)} · güncel ${sayi(son)}` : `Alarm: ${r.kod} ${r.yon === "ustu" ? "üstüne çıkarsa" : "altına inerse"} ${sayi(r.fiyat)} · güncel ${sayi(son)}`, "", s);
+    if (r.tur === "islem" && son) el("div", `K/Z ${imza(r.adet * (son - r.fiyat))} TL (%${imza((son / r.fiyat - 1) * 100)})`, son >= r.fiyat ? "y" : "r", s);
+    el("button", "Sil", "", s).onclick = async () => { await db.from("kayit").delete().eq("id", r.id); ciz(); };
+  });
 }
 async function yukle() {
   const { data, error } = await db.from("bot_state").select("data,updated_at").maybeSingle();
@@ -206,7 +234,7 @@ $("calistir").onclick = async () => {
   try {
     const { data: { session } } = await db.auth.getSession();
     const r = await fetch("/api/calistir", { headers: { Authorization: "Bearer " + session.access_token } });
-    if (r.ok) await yukle(); else $("durum").textContent = await r.text();
+    if (r.ok) { await yukle(); $("durum").textContent = "✅ Bot çalıştı. Veri günü " + veri.portfoy.son_gun + " (borsa kapalıyken yeni fiyat gelmez). " + $("durum").textContent; } else $("durum").textContent = await r.text();
   } catch { $("durum").textContent = "Bağlantı kurulamadı."; }
   $("calistir").disabled = false;
 };
