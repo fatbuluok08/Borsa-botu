@@ -44,7 +44,7 @@ def oyla(d):
           "OBV": isaret(obv.iloc[-1] - obv.rolling(20).mean().iloc[-1]), "Momentum": isaret(x - c.iloc[-11])}
     puan = sum(oy.values())
     karar = "Güçlü AL" if puan >= 6 else "AL" if puan >= 3 else "Güçlü SAT" if puan <= -6 else "SAT" if puan <= -3 else "NÖTR"
-    return dict(karar=karar, puan=puan, fiyat=round(float(x), 2), atr=float(atr.iloc[-1] / x),
+    return dict(seri=[round(float(y), 2) for y in c.tail(90)], karar=karar, puan=puan, fiyat=round(float(x), 2), atr=float(atr.iloc[-1] / x),
                 destek=round(float(l.tail(20).min()), 2), direnc=round(float(h.tail(20).max()), 2),
                 al=[k for k, o in oy.items() if o > 0], sat=[k for k, o in oy.items() if o < 0])
 

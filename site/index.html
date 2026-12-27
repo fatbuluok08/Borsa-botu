@@ -3,32 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Borsa Sinyal</title>
+<title>Borsa &amp; Fon Paneli</title>
 <style>
-:root{color-scheme:dark}body{margin:0;background:radial-gradient(900px 500px at 50% -100px,#16294a,#070d18);background-attachment:fixed;color:#eef4fb;font:15px system-ui,sans-serif}
-main{max-width:860px;margin:auto;padding:16px}h1{font-size:24px;letter-spacing:-.02em}h2{font-size:16px;margin:24px 0 8px}
-.k{background:#101b2e;border:1px solid #223252;border-radius:16px;padding:12px;margin:8px 0;line-height:1.55;box-shadow:0 6px 18px #0004}
-.m{color:#8fa3bf;font-size:13px}.al{border-left:4px solid #3ddc97}.sat{border-left:4px solid #ff8f85}
-input,button,select{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #223252;background:#0b1424;color:#eef4fb;font:inherit}
-button{background:#3ddc97;color:#04170f;font-weight:700;border:0}
-.sek{display:flex;gap:8px;position:sticky;top:0;background:#070d18ee;padding:4px 0}.sek button{background:#101b2e;color:#8fa3bf}.sek button.sec{background:#4f8cff;color:#fff}
-.oz{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.oz div{margin:0}.oz b{display:block;font-size:20px}
-.kay{overflow-x:auto;padding:4px 12px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
-th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid #1c2a45}th{color:#8fa3bf;font-weight:600}
-.y{color:#3ddc97;font-weight:600}.r{color:#ff8f85;font-weight:600}[hidden]{display:none}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#070e1c;color:#e8eefb;font:14px system-ui,sans-serif}
+.yan{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#0a1324;position:sticky;top:0;z-index:2;border-bottom:1px solid #1a2946}
+.yan b{font-size:17px;padding:8px 6px;white-space:nowrap}.yan button{width:auto;margin:0;background:none;color:#93a5c6;white-space:nowrap}.yan button.sec{background:#1546d6;color:#fff}
+main{padding:14px;max-width:1200px;margin:auto}
+@media(min-width:900px){.yan{position:fixed;inset:0 auto 0 0;width:200px;flex-direction:column;border-right:1px solid #1a2946}.yan button{text-align:left}main{margin-left:200px}}
+input,button,select{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #1f3050;background:#0b1528;color:#e8eefb;font:inherit}
+button{background:#2563ff;border:0;font-weight:700}
+.k{background:linear-gradient(180deg,#101c34,#0c162b);border:1px solid #1a2946;border-radius:14px;padding:12px;margin:8px 0;min-width:0}
+h1{font-size:21px;margin:6px 0}h2{font-size:15px;margin:2px 0 8px}.m{color:#8598bb;font-size:12px}
+.iz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.iz .k{margin:0}.iz b{display:block;font-size:20px;margin:4px 0}
+.pn{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:8px;margin-top:8px}.pn .k{margin:0}
+.kay{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid #182743}th{color:#8598bb}
+.y{color:#34d399}.r{color:#fb7185}.al{border-left:4px solid #34d399}.sat{border-left:4px solid #fb7185}
+.cb{height:8px;border-radius:6px;background:#2563ff;margin:3px 0 9px}[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<nav class="yan" id="menu" hidden></nav>
 <main>
-<h1>Borsa Sinyal</h1>
+<h1>Borsa &amp; Fon Paneli</h1>
 <form id="giris">
 <input id="eposta" type="email" placeholder="E-posta" autocomplete="username" required>
 <input id="parola" type="password" placeholder="Parola" autocomplete="current-password" required>
-<button>Giriş yap</button><p id="hata" class="m" role="alert"></p>
+<button>Giriş yap</button><p id="hata" class="r" role="alert"></p>
+</form>
+<form id="mfa" hidden>
+<input id="kod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="Authenticator’daki 6 haneli kod" required>
+<button>Doğrula</button><p id="mfahata" class="r" role="alert"></p>
 </form>
 <div id="panel" hidden>
-<button id="calistir">Botu şimdi çalıştır</button><p id="durum" class="m" role="status"></p>
-<section class="k" id="faiz">
+<p id="durum" class="m" role="status"></p>
+<section class="k" id="faiz" hidden>
 <h2>Merkez Bankası faiz senaryosu</h2>
 <p class="m">25 Aralık 2026 itibarıyla politika faizi %36, sıradaki karar 21 Ocak 2027. Tepki, kararın beklentiden ne kadar saptığına bağlıdır.</p>
 <label class="m">Açıklanan karar<select id="karar"><option value="0">Faiz sabit</option><option value="-1">Faiz indirimi</option><option value="1">Faiz artırımı</option></select></label>
@@ -37,9 +45,10 @@ th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid #1c2a45}th{
 <p class="m">Genel eğilimdir, garanti değildir. Botun alım kurallarını değiştirmez.</p>
 </section>
 <div id="icerik"></div>
+<button id="calistir">Botu şimdi çalıştır</button>
 <button id="cikis">Çıkış</button>
 </div>
-<p class="m">Sanal simülasyondur, yatırım tavsiyesi değildir, gerçek emir göndermez. Fiyatlar Yahoo Finance’ten gecikmeli alınır. Geçmiş testte bu kurallar faizi belirgin biçimde geçemedi.</p>
+<p class="m">Sanal simülasyondur, yatırım tavsiyesi değildir. Veriler gecikmeli ve resmi lisanslı değildir.</p>
 </main>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -75,76 +84,120 @@ function senaryoCiz() {
     const d = document.createElement("div"); d.textContent = t; d.className = i ? "" : "al k"; kutu.append(d);
   });
 }
-$("karar").onchange = $("beklenti").onchange = () => { senaryoCiz(); yukle(); };
+$("karar").onchange = $("beklenti").onchange = () => { senaryoCiz(); };
 senaryoCiz();
-const ekle = (etiket, metin, sinif = "") => {
-  const e = document.createElement(etiket); e.textContent = metin; e.className = sinif; $("icerik").append(e);
-};
-const bolum = (baslik, satirlar) => {
-  ekle("h2", baslik);
-  if (!satirlar.length) ekle("div", "Yok", "k m");
-  satirlar.forEach(([metin, sinif]) => ekle("div", metin, "k " + sinif));
-};
-let sekme = "borsa";
 const el = (t, m = "", c = "", ana = $("icerik")) => { const e = document.createElement(t); e.textContent = m; e.className = c; ana.append(e); return e; };
 const sayi = v => v == null ? "–" : v.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
 const imza = v => v == null ? "–" : (v > 0 ? "+" : "") + sayi(v);
 const renk = v => /^\+|^(Güçlü )?AL$/.test(v) ? "y" : /^-\d|SAT|UZAK/.test(v) ? "r" : "";
+const R = ["#2f6bff", "#a855f7", "#34d399", "#f59e0b", "#fb7185", "#64748b"];
+// Grafikler yalnızca sayı ve sabit ad içerir
+function cizgi(seriler, h = 130) {
+  const tum = seriler.flatMap(s => s.v);
+  if (seriler.every(s => s.v.length < 2)) return "<p class=m>Veri birikiyor (her çalışmada bir nokta).</p>";
+  const mi = Math.min(...tum), ar = Math.max(...tum) - mi || 1;
+  return `<svg viewBox="0 0 300 ${h}" width="100%" height="${h}" preserveAspectRatio="none">` + seriler.map((s, j) =>
+    `<polyline fill="none" stroke="${R[j]}" stroke-width="2" vector-effect="non-scaling-stroke" points="${s.v.map((y, i) => `${i / Math.max(1, s.v.length - 1) * 300},${h - 5 - (y - mi) / ar * (h - 10)}`).join(" ")}"/>`).join("") +
+    `</svg><div class=m>${seriler.map((s, j) => `<span style="color:${R[j]}">● ${s.ad}</span>`).join(" ")} · ${sayi(mi)} – ${sayi(mi + ar)}</div>`;
+}
+function halka(dilim) {
+  const top = dilim.reduce((a, d) => a + d[1], 0) || 1; let gec = 0;
+  return `<svg viewBox="0 0 100 100" width="150" height="150">` + dilim.map(([, v], i) => {
+    const p = v / top * 251.33, s = `<circle cx="50" cy="50" r="40" fill="none" stroke="${R[i]}" stroke-width="14" stroke-dasharray="${p} 251.33" stroke-dashoffset="${-gec}" transform="rotate(-90 50 50)"/>`; gec += p; return s;
+  }).join("") + "</svg>" + dilim.map(([ad, v], i) => `<div><span style="color:${R[i]}">●</span> ${ad}: %${sayi(v / top * 100)}</div>`).join("");
+}
+function kart(baslik, html, ana = $("icerik")) { const k = el("div", "", "k", ana); el("h2", baslik, "", k); if (html) k.insertAdjacentHTML("beforeend", html); return k; }
 function tablo(baslik, kolonlar, satirlar) {
-  el("h2", baslik);
-  if (!satirlar.length) return el("div", "Henüz yok", "k m");
-  const t = el("table", "", "", el("div", "", "k kay"));
+  const k = kart(baslik);
+  if (!satirlar.length) return el("div", "Henüz yok", "m", k);
+  const t = el("table", "", "", el("div", "", "kay", k));
   [kolonlar, ...satirlar].forEach((s, i) => {
     const tr = el("tr", "", "", t);
     s.forEach(v => { const m = typeof v === "number" ? sayi(v) : v ?? "–"; el(i ? "td" : "th", m, renk(m), tr); });
   });
 }
-function ozet(kutular) {
-  const g = el("div", "", "oz");
-  kutular.forEach(([ad, deger]) => { const k = el("div", "", "k", g); el("span", ad, "m", k); el("b", deger, renk(deger), k); });
-}
-async function yukle() {
-  const { data, error } = await db.from("bot_state").select("data,updated_at").maybeSingle();
-  $("icerik").textContent = "";
-  if (error) return $("durum").textContent = "Veri okunamadı: " + error.message;
-  if (!data) return $("durum").textContent = "Henüz veri yok. Botu çalıştırın.";
-  $("durum").textContent = "Son çalışma: " + new Date(data.updated_at).toLocaleString("tr-TR");
-  const { portfoy: p, tarama: t, fonlar: f = {}, teknik = [], cuzdan: c } = data.data;
-  const sek = el("div", "", "sek");
-  [["borsa", "📈 Borsa"], ["fon", "💼 Fonlar"]].forEach(([s, ad]) => { el("button", ad, sekme === s ? "sec" : "", sek).onclick = () => { sekme = s; yukle(); }; });
-  $("faiz").hidden = sekme !== "borsa";
-  if (sekme === "borsa") {
-    const acik = Object.entries(p.pozisyon), deger = p.nakit + acik.reduce((a, [, z]) => a + z.adet * z.son, 0);
-    ozet([["Portföy", sayi(deger) + " TL"], ["Kâr / zarar", imza(deger - p.sermaye) + " TL"], ["Nakit", sayi(p.nakit) + " TL"], ["BIST 100", t.trend]]);
-    tablo("Açık pozisyonlar", ["Hisse", "Adet", "Giriş", "Güncel", "Zarar-kes", "Hedef", "K/Z TL", "K/Z %"],
-      acik.map(([k, z]) => [k, z.adet, z.giris, z.son, z.stop, z.hedef, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
-    tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(s => [s.hisse, s.kapanis, s.temel, etki(s.hisse)]));
+let sekme = "genel", veri, secili;
+const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["faiz", "Faiz"]];
+function ciz() {
+  const ic = $("icerik"); ic.textContent = ""; $("menu").textContent = "";
+  el("b", "▲ panel", "", $("menu"));
+  SEKMELER.forEach(([s, ad]) => { const b = el("button", ad, sekme === s ? "sec" : "", $("menu")); b.type = "button"; b.onclick = () => { sekme = s; ciz(); }; });
+  $("faiz").hidden = sekme !== "faiz";
+  if (!veri) return;
+  const { portfoy: p, tarama: t, fonlar: f = {}, teknik = [], cuzdan: c, rapor = {}, endeks = [] } = veri;
+  const acik = Object.entries(p.pozisyon), hisse = acik.reduce((a, [, z]) => a + z.adet * z.son, 0), bp = p.nakit + hisse;
+  const fon = c ? c.pozisyon.reduce((a, z) => a + z.adet * z.son, 0) : 0, fp = c ? c.nakit + fon : 5000;
+  const gunler = Object.keys(rapor).sort(), r = gunler.map(g => rapor[g]);
+  const yuzde = a => r.length ? a.map(v => (v / a[0] - 1) * 100) : [];
+  const faizEgri = gunler.map(g => 5000 * 1.306 ** ((new Date(g) - new Date(gunler[0])) / 31536e6));
+  const kiyas = [{ ad: "Hisse botu", v: yuzde(r.map(x => x.b)) }, { ad: "Fon cüzdanı", v: yuzde(r.map(x => x.f)) }, { ad: "BIST 100", v: yuzde(r.map(x => x.x)) }, { ad: "Faiz (tahmini)", v: yuzde(faizEgri) }];
+  if (sekme === "genel") {
+    const g = el("div", "", "iz");
+    [["Hisse portföyü", sayi(bp) + " TL", r.map(x => x.b)], ["Fon cüzdanı", sayi(fp) + " TL", r.map(x => x.f)], ["Toplam kâr / zarar", imza(bp + fp - 10000) + " TL", r.map(x => x.b + x.f)], ["BIST 100", sayi(endeks.at(-1)), endeks]].forEach(([ad, d, seri]) => {
+      const k = el("div", "", "k", g); el("span", ad, "m", k); el("b", d, renk(d), k); if (seri.length > 1) k.insertAdjacentHTML("beforeend", cizgi([{ ad: "", v: seri }], 36));
+    });
+    const pn = el("div", "", "pn");
+    kart("Toplam değer", cizgi([{ ad: "Hisse + fon (TL)", v: r.map(x => x.b + x.f) }]), pn);
+    kart("Dağılım", halka([["Hisse", hisse], ["Fon", fon], ["Nakit", p.nakit + (c ? c.nakit : 5000)]]), pn);
+    const d = r.map(x => x.b + x.f); let tepe = 0, dusus = 0; d.forEach(v => { tepe = Math.max(tepe, v); dusus = Math.min(dusus, (v / tepe - 1) * 100); });
+    kart("Risk göstergeleri", `<p>En büyük düşüş: %${sayi(dusus)}</p><p>Açık pozisyon: ${acik.length} hisse, ${c ? c.pozisyon.length : 0} fon</p><p>BIST 100: ${t.trend}</p>`, pn);
+    kart("Karşılaştırma (%)", cizgi(kiyas), pn);
+    kart("Fon türleri, 3 ay (%)", (f.turler || []).map(x => `<div>${x.ad}: ${imza(x.g3)}</div><div class="cb" style="width:${Math.min(100, Math.abs(x.g3) * 6)}%${x.g3 < 0 ? ";background:#fb7185" : ""}"></div>`).join(""), pn);
+  } else if (sekme === "hisse") {
+    const k = kart("Hisse grafiği (son 90 gün)");
+    const s = el("select", "", "", k), kutu = el("div", "", "", k);
+    teknik.map(x => x.hisse).sort().forEach(h => el("option", h, "", s).value = h);
+    s.value = secili = secili || acik[0]?.[0] || p.bekleyen[0]?.hisse || teknik[0]?.hisse;
+    const goster = () => { const x = teknik.find(y => y.hisse === s.value); if (!x?.seri) return; const ort = n => x.seri.map((_, i) => { const a = x.seri.slice(Math.max(0, i - n + 1), i + 1); return a.reduce((m, v) => m + v, 0) / a.length; }); kutu.innerHTML = cizgi([{ ad: "Fiyat", v: x.seri }, { ad: "20 gün ort.", v: ort(20) }], 180); el("p", `${x.karar} · destek ${sayi(x.destek)} · direnç ${sayi(x.direnc)}`, "m", kutu); };
+    s.onchange = () => { secili = s.value; goster(); }; goster();
+    tablo("Açık pozisyonlar", ["Hisse", "Adet", "Giriş", "Güncel", "Zarar-kes", "Hedef", "K/Z TL", "K/Z %"], acik.map(([h, z]) => [h, z.adet, z.giris, z.son, z.stop, z.hedef, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
+    tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(x => [x.hisse, x.kapanis, x.temel, etki(x.hisse)]));
     tablo("Kapanan işlemler", ["Tarih", "Hisse", "Giriş", "Çıkış", "K/Z TL", "Neden"], p.islemler.filter(i => i.islem === "SAT").reverse().map(i => [i.tarih, i.hisse, i.giris, i.fiyat, imza(i.kz), i.neden]));
-    tablo("Sinyal adayları (son 5 gün)", ["Hisse", "Gün", "Fiyat", "Zarar-kes", "Hedef", "Temel", "Faiz etkisi"], t.satirlar.map(r => [r.Hisse, r["Sinyal günü"], r["Son kapanış"], r["Zarar-kes"], r.Hedef, r.Temel, etki(r.Hisse)]));
-    const gorunum = (baslik, liste) => tablo(baslik, ["Hisse", "Karar", "Puan", "Fiyat", "Destek", "Direnç", "AL diyen", "SAT diyen"],
-      liste.map(r => [r.hisse, r.karar, r.puan, r.fiyat, r.destek, r.direnc, r.al.join(", "), r.sat.join(", ")]));
-    gorunum("Teknik görünüm: en güçlü 15 (14 gösterge)", teknik.slice(0, 15));
-    gorunum("En zayıf 10", teknik.slice(-10).reverse());
-  } else {
+    tablo("Sinyal adayları", ["Hisse", "Gün", "Fiyat", "Zarar-kes", "Hedef", "Temel"], t.satirlar.map(x => [x.Hisse, x["Sinyal günü"], x["Son kapanış"], x["Zarar-kes"], x.Hedef, x.Temel]));
+  } else if (sekme === "teknik") {
+    const satir = x => [x.hisse, x.karar, x.puan, x.fiyat, x.destek, x.direnc, x.al.join(", "), x.sat.join(", ")];
+    tablo("14 gösterge: tüm hisseler", ["Hisse", "Karar", "Puan", "Fiyat", "Destek", "Direnç", "AL diyen", "SAT diyen"], teknik.map(satir));
+  } else if (sekme === "fon") {
     if (c) {
-      const deger = c.nakit + c.pozisyon.reduce((a, z) => a + z.adet * z.son, 0);
-      ozet([["Fon cüzdanı", sayi(deger) + " TL"], ["Kâr / zarar", imza(deger - c.sermaye) + " TL"], ["Nakit", sayi(c.nakit) + " TL"]]);
       tablo("Fonlarım", ["Kod", "Tür", "Adet", "Giriş", "Güncel", "K/Z TL", "K/Z %"], c.pozisyon.map(z => [z.kod, z.tur, z.adet, z.giris, z.son, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
       tablo("Pazartesiden itibaren alınacak", ["Kod", "Fon", "Tutar TL"], c.bekleyen.map(b => [b.kod, b.ad, b.tutar]));
       tablo("Fon işlemleri", ["Tarih", "İşlem", "Kod", "Adet", "Fiyat", "K/Z TL"], c.islemler.map(i => [i.tarih, i.islem, i.kod, i.adet, i.fiyat, imza(i.kz)]));
     }
     if (f.hata) el("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
-    const tur = f.turler || [];
-    tablo("Fon türleri (ortanca getiri %)", ["Tür", "1 ay", "3 ay", "6 ay", "Fon sayısı"], tur.map(x => [x.ad, imza(x.g1), imza(x.g3), imza(x.g6), x.sayi]));
-    tablo("Fon sinyalleri", ["Tür", "Ölçüt", "Kod", "Sinyal", "1 ay %", "3 ay %", "Ücret %", "Yatırımcı", "Fon adı"],
-      tur.flatMap(x => x.secim.map(s => [x.ad, s.neden, s.kod, s.sinyal, imza(s.g1), imza(s.g3), s.ucret, s.kisi, s.ad])));
-    el("p", "Sinyal kuralı: 1 ve 3 ayda ekside olan fon UZAK DUR, para piyasasını geçen AL, diğerleri BEKLE. TEFAS verisi " + (f.tarih || "–") + ", getiriler stopaj öncesi. SPK’nın 17 Eylül 2026’da kapattığı 7 şirketin fonları listede yok.", "m");
+    tablo("Fon sinyalleri", ["Tür", "Ölçüt", "Kod", "Sinyal", "1 ay %", "3 ay %", "Ücret %", "Yatırımcı", "Fon adı"], (f.turler || []).flatMap(x => x.secim.map(s => [x.ad, s.neden, s.kod, s.sinyal, imza(s.g1), imza(s.g3), s.ucret, s.kisi, s.ad])));
+    el("p", "1 ve 3 ayda ekside olan UZAK DUR, para piyasasını geçen AL, diğerleri BEKLE. SPK’nın 17 Eylül 2026’da kapattığı 7 şirketin fonları listede yok.", "m");
+  } else if (sekme === "rapor") {
+    kart("Performans karşılaştırması (%)", cizgi(kiyas, 170));
+    const hafta = g => { const d = new Date(g); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+    const son = {}; gunler.forEach((g, i) => son[hafta(g)] = i);
+    const idx = Object.values(son), deg = (a, j) => imza((a[idx[j]] / a[j ? idx[j - 1] : 0] - 1) * 100);
+    const [bs, fs, xs] = ["b", "f", "x"].map(a => r.map(v => v[a]));
+    tablo("Haftalık rapor (%)", ["Hafta", "Hisse botu", "Fon", "BIST 100", "Faiz"], Object.keys(son).map((h, j) => [h, deg(bs, j), deg(fs, j), deg(xs, j), deg(faizEgri, j)]));
   }
+}
+async function yukle() {
+  const { data, error } = await db.from("bot_state").select("data,updated_at").maybeSingle();
+  veri = data?.data;
+  $("durum").textContent = error ? "Veri okunamadı: " + error.message : data ? "Son çalışma: " + new Date(data.updated_at).toLocaleString("tr-TR") : "Henüz veri yok. Botu çalıştırın.";
+  ciz();
+}
+async function goster(oturum) {
+  let kodGerek = false;
+  if (oturum) { const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel(); kodGerek = data?.nextLevel === "aal2" && data.currentLevel !== "aal2"; }
+  const acik = !!oturum && !kodGerek;
+  $("giris").hidden = !!oturum; $("mfa").hidden = !kodGerek; $("panel").hidden = !acik; $("menu").hidden = !acik;
+  if (acik) yukle(); else { veri = null; $("icerik").textContent = ""; }
 }
 $("giris").onsubmit = async e => {
   e.preventDefault();
   const { error } = await db.auth.signInWithPassword({ email: $("eposta").value.trim(), password: $("parola").value });
   $("hata").textContent = error ? "Giriş başarısız. E-posta ve parolayı kontrol edin." : "";
+};
+$("mfa").onsubmit = async e => {
+  e.preventDefault();
+  const { data } = await db.auth.mfa.listFactors();
+  const { error } = await db.auth.mfa.challengeAndVerify({ factorId: data.totp[0].id, code: $("kod").value.trim() });
+  $("mfahata").textContent = error ? "Kod doğrulanmadı. Yeni kodu deneyin." : ""; $("kod").value = "";
 };
 $("cikis").onclick = () => db.auth.signOut();
 $("calistir").onclick = async () => {
@@ -157,9 +210,7 @@ $("calistir").onclick = async () => {
   } catch { $("durum").textContent = "Bağlantı kurulamadı."; }
   $("calistir").disabled = false;
 };
-db.auth.onAuthStateChange((_olay, oturum) => setTimeout(() => {
-  $("giris").hidden = !!oturum; $("panel").hidden = !oturum; if (oturum) yukle();
-}, 0));
+db.auth.onAuthStateChange((_olay, oturum) => setTimeout(() => goster(oturum), 0));
 </script>
 </body>
 </html>

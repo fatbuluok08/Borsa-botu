@@ -1,4 +1,4 @@
-import json, os, runpy, shutil, sys, urllib.request
+import base64, json, os, runpy, shutil, sys, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,6 +18,34 @@ def istek(yol, veri=None, token=None):
 def rpc(ad, **p):
     return istek("/rest/v1/rpc/" + ad, {"p_secret": os.environ["CRON_SECRET"], **p})
 
+def bildir(metin):
+    konu = os.environ.get("NTFY_TOPIC")
+    if not konu or not metin:
+        return
+    try:
+        urllib.request.urlopen(urllib.request.Request("https://ntfy.sh/" + konu, metin.encode(), {"Title": "Borsa Sinyal"}), timeout=10)
+    except Exception:
+        pass
+
+def haberler(once, p, cz, rapor):
+    """Yeni işlem ve emirleri, cuma günü de haftalık özeti metne döker."""
+    if "rapor" not in once:
+        return "Bildirimler açıldı. Yeni sanal alım-satım ve cuma raporu buraya gelecek."
+    eski_p, eski_c = once.get("portfoy") or {}, once.get("cuzdan") or {}
+    s = [f"{i['islem']} {i['hisse']} {i['fiyat']} TL" for i in p["islemler"][len(eski_p.get("islemler", [])):]]
+    s += [f"Fon {i['islem']} {i['kod']} {i['fiyat']}" for i in (cz or {}).get("islemler", [])[len(eski_c.get("islemler", [])):]]
+    bekleyen = [x["hisse"] for x in p["bekleyen"]]
+    if bekleyen and bekleyen != [x["hisse"] for x in eski_p.get("bekleyen", [])]:
+        s.append("Sonraki açılışta alınacak: " + ", ".join(bekleyen))
+    gunler = sorted(rapor)
+    from datetime import date
+    son = date.fromisoformat(gunler[-1])
+    if son.weekday() == 4 and gunler[-1] not in once["rapor"]:
+        ilk, simdi = rapor[gunler[0]], rapor[gunler[-1]]
+        deg = lambda a: f"{(simdi[a] / ilk[a] - 1) * 100:+.2f}%"
+        s.append(f"Haftalık rapor (başlangıçtan beri): hisse {deg('b')}, fon {deg('f')}, BIST 100 {deg('x')}")
+    return "\n".join(s)
+
 def calis(onceki):
     import yfinance as yf
     import bot
@@ -29,7 +57,7 @@ def calis(onceki):
         os.remove(bot.DOSYA)
     if onceki:
         json.dump(onceki["portfoy"], open(bot.DOSYA, "w"))
-    bot.YASAK_GUN = set()
+    bot.YASAK_GUN, bot.GUC = set(), None
     bot.main()
     runpy.run_path(os.path.join(KOK, "tara.py"))
     import cuzdan, fon, teknik
@@ -55,7 +83,14 @@ def calis(onceki):
         cz = cuzdan.islet(eski, fonlar)
     except Exception as e:
         fonlar, cz = {**onceki.get("fonlar", {}), "hata": str(e)[:300]}, eski
-    rpc("bot_yaz", p_data={"portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    x = bot.endeks_ayarla()
+    rapor = dict(onceki.get("rapor", {}))
+    rapor[p["son_gun"]] = {"b": round(p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values()), 2),
+                           "f": round(cz["nakit"] + sum(z["adet"] * z["son"] for z in cz["pozisyon"]), 2) if cz else 5000,
+                           "x": round(float(x.asof(p["son_gun"])), 2)}
+    mesaj = haberler(onceki, p, cz, rapor)
+    rpc("bot_yaz", p_data={"rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    bildir(mesaj)
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -63,10 +98,12 @@ class handler(BaseHTTPRequestHandler):
             durum = rpc("bot_oku")
             gelen = self.headers.get("authorization", "").removeprefix("Bearer ")
             # İzin: ilk kurulum (veri yok), zamanlayıcı veya giriş yapmış sahip
-            yetkili = durum["data"] is None or "teknik" not in durum["data"] or gelen == os.environ["CRON_SECRET"]
+            yetkili = durum["data"] is None or "rapor" not in durum["data"] or gelen == os.environ["CRON_SECRET"]
             if not yetkili and gelen:
                 try:
-                    yetkili = istek("/auth/v1/user", token=gelen)["id"] == durum["owner"]
+                    kimlik = istek("/auth/v1/user", token=gelen)["id"]
+                    iddia = json.loads(base64.urlsafe_b64decode(gelen.split(".")[1] + "=="))
+                    yetkili = kimlik == durum["owner"] and iddia.get("aal") == "aal2"
                 except Exception:
                     pass
             if not yetkili:
