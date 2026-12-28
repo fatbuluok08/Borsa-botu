@@ -190,6 +190,9 @@ function ciz() {
     }
     if (f.hata) el("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
     tablo("Fon sinyalleri", ["Tür", "Ölçüt", "Kod", "Sinyal", "1 ay %", "3 ay %", "Ücret %", "Yatırımcı", "Fon adı"], (f.turler || []).flatMap(x => x.secim.map(s => [x.ad, s.neden, s.kod, s.sinyal, imza(s.g1), imza(s.g3), s.ucret, s.kisi, s.ad])));
+    const ft = (veri.karne || {}).fontest;
+    if (ft) tablo(`Fon sinyali geçmiş testi (${ft.ay} ay, her ay yenileme, vergi sonrası)`, ["Yöntem", "2024 %", "2025 %", "2026 (11 ay) %", "Toplam %", "En büyük düşüş %"],
+      ft.satirlar.map(x => [x.ad, imza(x.yil["2024"]), imza(x.yil["2025"]), imza(x.yil["2026"]), imza(x.toplam), sayi(x.dusus)]));
     el("p", "1 ve 3 ayda ekside olan UZAK DUR, para piyasasını geçen AL, diğerleri BEKLE. SPK’nın 17 Eylül 2026’da kapattığı 7 şirketin fonları listede yok.", "m");
   } else if (sekme === "rapor") {
     kart("Performans karşılaştırması (%)", cizgi(kiyas, 170));
@@ -200,7 +203,24 @@ function ciz() {
     tablo("Haftalık rapor (%)", ["Hafta", "Hisse botu", "Fon", "BIST 100", "Faiz"], Object.keys(son).map((h, j) => [h, deg(bs, j), deg(fs, j), deg(xs, j), deg(faizEgri, j)]));
   }
 }
+function hesaplayici(teknik) {
+  const k = kart("Pozisyon hesaplayıcı");
+  k.insertAdjacentHTML("beforeend", `<form><label class="m">Hisse<select name="kod"></select></label><label class="m">Sermaye (TL)<input name="sermaye" type="number" value="5000"></label><label class="m">İşlem başı risk (%)<input name="risk" type="number" step="0.1" value="1"></label><label class="m">Giriş fiyatı<input name="giris" type="number" step="any"></label><label class="m">Zarar-kes<input name="stop" type="number" step="any"></label></form><div class="k"></div>`);
+  const f = k.querySelector("form"), cikti = k.querySelector("div.k");
+  teknik.map(x => x.hisse).sort().forEach(h => el("option", h, "", f.kod).value = h);
+  const hesap = () => {
+    const g = +f.giris.value, s = +f.stop.value, butce = +f.sermaye.value * +f.risk.value / 100, kayip = g - s + (g + s) * 0.002;
+    cikti.textContent = "";
+    if (!(g > 0 && s > 0 && s < g && butce > 0)) return cikti.textContent = "Zarar-kes giriş fiyatının altında olmalı.";
+    const adet = Math.floor(Math.min(butce / kayip, +f.sermaye.value / (g * 1.002)));
+    [`Alınacak adet: ${sayi(adet)}`, `Tutar: ${sayi(adet * g)} TL`, `Zarar-kes çalışırsa kayıp: ${sayi(adet * kayip)} TL`, `1:2 hedef fiyat: ${sayi((g * 1.002 + 2 * kayip) / 0.998)}`].forEach(t => el("div", t, "", cikti));
+    el("div", "Fiyat zarar-kesin altından açılırsa kayıp daha büyük olabilir. Komisyon %0,2 varsayıldı.", "m", cikti);
+  };
+  const doldur = () => { const x = teknik.find(y => y.hisse === f.kod.value); if (x) { f.giris.value = x.fiyat; f.stop.value = (x.fiyat * (1 - 2 * x.atr)).toFixed(2); } hesap(); };
+  f.kod.onchange = doldur; f.oninput = e => e.target !== f.kod && hesap(); f.onsubmit = e => e.preventDefault(); doldur();
+}
 async function defter(teknik) {
+  hesaplayici(teknik);
   const k = kart("Alış kaydı veya fiyat alarmı ekle");
   k.insertAdjacentHTML("beforeend", `<form><select name="tur"><option value="islem">Gerçek alışım</option><option value="alarm">Fiyat alarmı</option></select><select name="kod"></select><input name="adet" type="number" step="any" min="0" placeholder="Adet (alış için)"><input name="fiyat" type="number" step="any" min="0.01" placeholder="Alış fiyatı / alarm fiyatı" required><button>Kaydet</button></form><p class="r"></p><p class="m">Alarm, borsa saatlerinde 30 dakikada bir kontrol edilir (veri 15 dk gecikmeli), bir kez bildirir ve silinir.</p>`);
   const form = k.querySelector("form"), hata = k.querySelector("p.r");
