@@ -1,0 +1,11 @@
+{
+ "sermaye": 5000,
+ "nakit": 5000,
+ "son_gun": "2026-12-28",
+ "pozisyon": {},
+ "bekleyen": [],
+ "islemler": [],
+ "egri": {
+  "2026-12-28": 5000
+ }
+}
