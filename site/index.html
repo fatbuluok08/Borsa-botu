@@ -179,6 +179,8 @@ function ciz() {
     el("div", `"Fark", sinyalden sonraki getirinin aynı dönemdeki sıradan bir günün getirisinden farkıdır (puan). AL için artı, SAT için eksi iyidir. Alım-satım masrafı yaklaşık 0,6 puan. ${kr.hisse || 0} hisse, herhangi bir günde 20 gün sonra yükselme oranı %${kr.taban ?? "–"}. Güncelleme: ${kr.tarih || "–"}.`, "k m");
     tablo("Sinyal karnesi (yaklaşık 4 yıl)", ["Gösterge", "Yön", "Yorum", "5 gün fark", "20 gün fark", "2022–24", "2025–26", "20 günde yükselen %", "Sinyal sayısı"],
       (kr.satirlar || []).map(x => [x.ad, x.yon, x.yorum, imza(x.f5), imza(x.f20), imza(x.d1), imza(x.d2), x.isabet, x.sayi]));
+    if (kr.test) tablo(`Alış kuralı testi (zarar-kes ve masraflar dahil, ${kr.test.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "En kötü / en iyi", "2025–26 %", "En kötü / en iyi ", "En büyük düşüş %", "İşlem"],
+      kr.test.satirlar.map(x => [x.ad, imza(x.d1), x.d1a ? x.d1a.join(" / ") : "–", imza(x.d2), x.d2a ? x.d2a.join(" / ") : "–", sayi(x.dusus), x.islem ?? "–"]));
     el("p", "Liste bugünün hisselerinden oluştuğu için sonuçlar olduğundan iyi görünebilir. Küçük farklar şans olabilir.", "m");
   } else if (sekme === "fon") {
     if (c) {
