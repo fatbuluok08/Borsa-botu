@@ -175,6 +175,10 @@ def main():
     simdi = datetime.now(ZoneInfo("Europe/Istanbul"))
     if gunler[-1].date() == simdi.date() and (simdi.hour, simdi.minute) < (18, 25):
         gunler = gunler[:-1]  # gün henüz kapanmadı
+    # Elinizdeki veya alınacak bir hissenin verisi henüz gelmediyse o günü sonraya bırak (en çok 3 gün)
+    gerekli = set(p["pozisyon"]) | {x["hisse"] for x in p["bekleyen"]}
+    while gunler and (simdi.date() - gunler[-1].date()).days < 3 and any(k in veri and gunler[-1] not in veri[k].index for k in gerekli):
+        gunler = gunler[:-1]
     yeni = [g for g in gunler if str(g.date()) > p["son_gun"]] if p["son_gun"] else gunler[-1:]
     for g in yeni:
         if p["son_gun"]:

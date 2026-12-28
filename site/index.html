@@ -88,6 +88,7 @@ $("karar").onchange = $("beklenti").onchange = () => { senaryoCiz(); };
 senaryoCiz();
 const el = (t, m = "", c = "", ana = $("icerik")) => { const e = document.createElement(t); e.textContent = m; e.className = c; ana.append(e); return e; };
 const sayi = v => v == null ? "–" : v.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+const fiyatF = v => v == null ? "–" : v.toLocaleString("tr-TR", { maximumFractionDigits: 6 });
 const imza = v => v == null ? "–" : (v > 0 ? "+" : "") + sayi(v);
 const renk = v => /^\+|^(Güçlü )?AL$/.test(v) ? "y" : /^-\d|SAT|UZAK/.test(v) ? "r" : "";
 const R = ["#2f6bff", "#a855f7", "#34d399", "#f59e0b", "#fb7185", "#64748b"];
@@ -184,9 +185,9 @@ function ciz() {
     el("p", "Liste bugünün hisselerinden oluştuğu için sonuçlar olduğundan iyi görünebilir. Küçük farklar şans olabilir.", "m");
   } else if (sekme === "fon") {
     if (c) {
-      tablo("Fonlarım", ["Kod", "Tür", "Adet", "Giriş", "Güncel", "K/Z TL", "K/Z %"], c.pozisyon.map(z => [z.kod, z.tur, z.adet, z.giris, z.son, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
+      tablo("Fonlarım", ["Kod", "Tür", "Adet", "Giriş", "Güncel", "K/Z TL", "K/Z %"], c.pozisyon.map(z => [z.kod, z.tur, z.adet, fiyatF(z.giris), fiyatF(z.son), imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
       tablo("Pazartesiden itibaren alınacak", ["Kod", "Fon", "Tutar TL"], c.bekleyen.map(b => [b.kod, b.ad, b.tutar]));
-      tablo("Fon işlemleri", ["Tarih", "İşlem", "Kod", "Adet", "Fiyat", "K/Z TL"], c.islemler.map(i => [i.tarih, i.islem, i.kod, i.adet, i.fiyat, imza(i.kz)]));
+      tablo("Fon işlemleri", ["Tarih", "İşlem", "Kod", "Adet", "Fiyat", "K/Z TL"], c.islemler.map(i => [i.tarih, i.islem, i.kod, i.adet, fiyatF(i.fiyat), imza(i.kz)]));
     }
     if (f.hata) el("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
     el("div", "Uyarı: geçmiş testte (2024 – Kasım 2026) bu sinyaller para piyasası fonunu ve faizi geçemedi. Aşağıdaki test tablosuna bakın.", "k sat");
@@ -255,6 +256,7 @@ async function goster(oturum) {
   let kodGerek = false;
   if (oturum) { const { data } = await db.auth.mfa.getAuthenticatorAssuranceLevel(); kodGerek = data?.nextLevel === "aal2" && data.currentLevel !== "aal2"; }
   const acik = !!oturum && !kodGerek;
+  if (acik && veri) return; // oturum yenilenince formlar sıfırlanmasın
   $("giris").hidden = !!oturum; $("mfa").hidden = !kodGerek; $("panel").hidden = !acik; $("menu").hidden = !acik;
   if (acik) yukle(); else { veri = null; $("icerik").textContent = ""; }
 }

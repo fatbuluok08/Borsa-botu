@@ -29,6 +29,7 @@ def islet(c, f):
             c["islemler"].append(dict(tarih=gun, islem="AL", kod=e["kod"], adet=adet, fiyat=fiyat, kz=None))
         c["bekleyen"] = kalan
     sinyal = {s["kod"]: s["sinyal"] for t in turler for s in t["secim"]}
+    sinyal.update(f.get("sinyaller") or {})  # elde tutulan fon öne çıkanlarda olmasa da
     for z in list(c["pozisyon"]):
         z["son"] = fiyatlar.get(z["kod"]) or z["son"]
         if sinyal.get(z["kod"]) == "UZAK DUR" and pp and z["tur"] != pp["ad"]:

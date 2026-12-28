@@ -27,7 +27,7 @@ def bildir(metin):
     except Exception:
         pass
 
-def haberler(once, p, cz, rapor):
+def haberler(once, p, cz, rapor, hafta=None):
     """Yeni işlem ve emirleri, cuma günü de haftalık özeti metne döker."""
     if "rapor" not in once:
         return "Bildirimler açıldı. Yeni sanal alım-satım ve cuma raporu buraya gelecek."
@@ -38,9 +38,7 @@ def haberler(once, p, cz, rapor):
     if bekleyen and bekleyen != [x["hisse"] for x in eski_p.get("bekleyen", [])]:
         s.append("Sonraki açılışta alınacak: " + ", ".join(bekleyen))
     gunler = sorted(rapor)
-    from datetime import date
-    son = date.fromisoformat(gunler[-1])
-    if son.weekday() == 4 and gunler[-1] not in once["rapor"]:
+    if hafta and once.get("haftalik") != hafta:
         ilk, simdi = rapor[gunler[0]], rapor[gunler[-1]]
         deg = lambda a: f"{(simdi[a] / ilk[a] - 1) * 100:+.2f}%"
         s.append(f"Haftalık rapor (başlangıçtan beri): hisse {deg('b')}, fon {deg('f')}, BIST 100 {deg('x')}")
@@ -88,7 +86,11 @@ def calis(onceki, takip=()):
     rapor[p["son_gun"]] = {"b": round(p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values()), 2),
                            "f": round(cz["nakit"] + sum(z["adet"] * z["son"] for z in cz["pozisyon"]), 2) if cz else 5000,
                            "x": round(float(x.asof(p["son_gun"])), 2)}
-    mesaj = haberler(onceki, p, cz, rapor)
+    from datetime import datetime, timedelta, timezone
+    tsi = datetime.now(timezone.utc) + timedelta(hours=3)
+    # Haftalık özet: cuma akşamı (tatil olsa da) haftada bir kez
+    hafta = "%d-%d" % tsi.isocalendar()[:2] if tsi.weekday() == 4 and tsi.hour >= 18 else None
+    mesaj = haberler(onceki, p, cz, rapor, hafta)
     from datetime import datetime, timezone
     import kap
     tarama = json.load(open("data/tarama.json"))
@@ -105,7 +107,7 @@ def calis(onceki, takip=()):
             kr = {**karne.hesapla(open("hisseler.txt").read().split()), "test": kr.get("test"), "fontest": kr.get("fontest")}
         except Exception as e:
             kr = {**kr, "hata": str(e)[:200]}
-    rpc("bot_yaz", p_data={"karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    rpc("bot_yaz", p_data={"haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
 
 class handler(BaseHTTPRequestHandler):

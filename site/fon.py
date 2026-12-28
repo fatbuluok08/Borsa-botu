@@ -101,5 +101,6 @@ def topla(tutulan=()):
     if not turler:
         raise RuntimeError("Fonlar sınıflandırılamadı")
     kodlar = {s["kod"] for t in turler for s in t["secim"]} | set(tutulan)
-    return dict(tarih=gun, fiyatlar={k: bilgi[k].get("fiyat") for k in kodlar if k in bilgi}, turler=sorted(turler, key=lambda t: -(t["g3"] or -999)),
+    sinyaller = {f["kod"]: f["sinyal"] for l in fonlar.values() for f in l if f["kod"] in kodlar}
+    return dict(tarih=gun, sinyaller=sinyaller, fiyatlar={k: bilgi[k].get("fiyat") for k in kodlar if k in bilgi}, turler=sorted(turler, key=lambda t: -(t["g3"] or -999)),
                 alanlar=dict(getiri=list(getiri[0]), ucret=list(ucret[0]) if ucret else [], durum=sorted({str(s.get("tefasDurum")) for s in getiri})))
