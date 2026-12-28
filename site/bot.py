@@ -73,7 +73,8 @@ def temel(kod):
     return puan, f"Temel {sum(g for _, g in sonuc)}/{len(sonuc)}, geçemediği: {kalan}"
 
 def gun_isle(p, veri, gun):
-    bar = {k: d.loc[gun] for k, d in veri.items() if gun in d.index}
+    gerekli = set(p["pozisyon"]) | {x["hisse"] for x in p["bekleyen"]}
+    bar = {k: veri[k].loc[gun] for k in gerekli if k in veri and gun in veri[k].index}
     tarih = str(gun.date())
     def kaydet(tur, kod, adet, fiyat, neden):
         p["islemler"].append(dict(tarih=tarih, islem=tur, hisse=kod, adet=adet, fiyat=round(float(fiyat), 2), neden=neden))
