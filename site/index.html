@@ -189,6 +189,7 @@ function ciz() {
       tablo("Fon işlemleri", ["Tarih", "İşlem", "Kod", "Adet", "Fiyat", "K/Z TL"], c.islemler.map(i => [i.tarih, i.islem, i.kod, i.adet, i.fiyat, imza(i.kz)]));
     }
     if (f.hata) el("div", "Fon verisi güncellenemedi: " + f.hata, "k sat");
+    el("div", "Uyarı: geçmiş testte (2024 – Kasım 2026) bu sinyaller para piyasası fonunu ve faizi geçemedi. Aşağıdaki test tablosuna bakın.", "k sat");
     tablo("Fon sinyalleri", ["Tür", "Ölçüt", "Kod", "Sinyal", "1 ay %", "3 ay %", "Ücret %", "Yatırımcı", "Fon adı"], (f.turler || []).flatMap(x => x.secim.map(s => [x.ad, s.neden, s.kod, s.sinyal, imza(s.g1), imza(s.g3), s.ucret, s.kisi, s.ad])));
     const ft = (veri.karne || {}).fontest;
     if (ft) tablo(`Fon sinyali geçmiş testi (${ft.ay} ay, her ay yenileme, vergi sonrası)`, ["Yöntem", "2024 %", "2025 %", "2026 (11 ay) %", "Toplam %", "En büyük düşüş %"],
