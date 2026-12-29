@@ -57,6 +57,8 @@ def kontrol():
         sorun.append("fon verisi: " + d["fonlar"]["hata"][:80])
     if d.get("kap_hata"):
         sorun.append("KAP haberleri alınamıyor")
+    if (d.get("bes") or {}).get("hata"):
+        sorun.append("BES fon verisi alınamadı")
     deger = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
     return sorun, f"Veri günü {p['son_gun']}, hisse portföyü {deger:.0f} TL, açık pozisyon {len(p['pozisyon'])}."
 

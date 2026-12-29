@@ -20,25 +20,25 @@ def post(uc, govde):
     except ValueError:
         raise RuntimeError("TEFAS veri yerine sayfa döndürdü (bot koruması olabilir)")
 
-def getiriler():
+def getiriler(tip="YAT"):
     alan = {"donemGetiri" + d: "1" for d in ("1a", "3a", "6a", "1y", "yb", "3y", "5y")}
-    return post("fonGetiriBazliBilgiGetir", {"dil": "TR", "fonTipi": "YAT", "kurucuKodu": None, "sfonTurKod": None,
+    return post("fonGetiriBazliBilgiGetir", {"dil": "TR", "fonTipi": tip, "kurucuKodu": None, "sfonTurKod": None,
                 "fonTurAciklama": None, "islem": 1, "fonTurKod": None, "fonGrubu": None, "basTarih": None,
                 "bitTarih": None, "calismaTipi": 2, "getiriOrani": "1", **alan})
 
-def ucretler(gun):
-    return post("fonYonetimBazliBilgiGetir", {"dil": "TR", "fonTipi": "YAT", "islem": 1, "kurucuKodu": None,
+def ucretler(gun, tip="YAT"):
+    return post("fonYonetimBazliBilgiGetir", {"dil": "TR", "fonTipi": tip, "islem": 1, "kurucuKodu": None,
                 "sfonTurKod": None, "fonTurKod": None, "fonGrubu": None, "fonTurAciklama": None,
                 "basTarih": gun, "bitTarih": gun, "calismaTipi": 1})
 
-def bilgiler():
+def bilgiler(tip="YAT"):
     gun, istek = date.today(), 0
     while istek < 3:
         if gun.weekday() < 5:
             g, satirlar = gun.strftime("%Y%m%d"), []
             istek += 1
             for bas in (1, 1001, 2001):
-                sayfa = post("fonGnlBlgSiraliGetir", {"fonTipi": "YAT", "fonKodu": None, "aramaMetni": None,
+                sayfa = post("fonGnlBlgSiraliGetir", {"fonTipi": tip, "fonKodu": None, "aramaMetni": None,
                              "fonTurKod": None, "fonGrubu": None, "sfonTurKod": None, "basTarih": g, "bitTarih": g,
                              "basSira": bas, "bitSira": bas + 999, "fonTurAciklama": None, "dil": "TR", "kurucuKod": None})
                 satirlar += sayfa

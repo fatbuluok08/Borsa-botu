@@ -118,7 +118,7 @@ function tablo(baslik, kolonlar, satirlar) {
   });
 }
 let sekme = "genel", veri, secili;
-const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["karne", "Sinyal Karnesi"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["kap", "KAP & Temettü"], ["faiz", "Faiz"]];
+const SEKMELER = [["genel", "Genel Bakış"], ["hisse", "Hisseler"], ["teknik", "Teknik"], ["karne", "Sinyal Karnesi"], ["fon", "Fonlar"], ["rapor", "Rapor"], ["defter", "Defterim"], ["bes", "BES"], ["kap", "KAP & Temettü"], ["faiz", "Faiz"]];
 function ciz() {
   const ic = $("icerik"); ic.textContent = ""; $("menu").textContent = "";
   el("b", "▲ panel", "", $("menu"));
@@ -131,7 +131,7 @@ function ciz() {
   const gunler = Object.keys(rapor).sort(), r = gunler.map(g => rapor[g]);
   const yuzde = a => r.length ? a.map(v => (v / a[0] - 1) * 100) : [];
   const faizEgri = gunler.map(g => 5000 * 1.306 ** ((new Date(g) - new Date(gunler[0])) / 31536e6));
-  const kiyas = [{ ad: "Hisse botu", v: yuzde(r.map(x => x.b)) }, { ad: "Fon cüzdanı", v: yuzde(r.map(x => x.f)) }, { ad: "BIST 100", v: yuzde(r.map(x => x.x)) }, { ad: "Faiz (tahmini)", v: yuzde(faizEgri) }];
+  const kiyas = [{ ad: "Hisse botu", v: yuzde(r.map(x => x.b)) }, { ad: "Fon cüzdanı", v: yuzde(r.map(x => x.f)) }, { ad: "BIST 100", v: yuzde(r.map(x => x.x)) }, { ad: "Faiz (tahmini)", v: yuzde(faizEgri) }, ...(r.every(x => x.u) ? [{ ad: "Dolar", v: yuzde(r.map(x => x.u)) }, { ad: "Gram altın", v: yuzde(r.map(x => x.a)) }] : [])];
   if (sekme === "genel") {
     const g = el("div", "", "iz");
     [["Hisse portföyü", sayi(bp) + " TL", r.map(x => x.b)], ["Fon cüzdanı", sayi(fp) + " TL", r.map(x => x.f)], ["Toplam kâr / zarar", imza(bp + fp - 10000) + " TL", r.map(x => x.b + x.f)], ["BIST 100", sayi(endeks.at(-1)), endeks]].forEach(([ad, d, seri]) => {
@@ -160,6 +160,8 @@ function ciz() {
     if (p.tepe && bp < 0.97 * p.tepe) el("div", "Zarar freni devrede: portföy zirvesinin %3 altında, yeni alım yapılmıyor.", "k sat");
     const g = [...acik.map(([h]) => h), ...p.bekleyen.map(x => x.hisse)].map(h => Object.keys(GRUP).find(k => GRUP[k].split(" ").includes(h))).filter(Boolean);
     if (new Set(g).size < g.length) el("div", "Sektör yoğunlaşması: birden fazla hisseniz aynı grupta.", "k sat");
+  } else if (sekme === "bes") {
+    besCiz(veri.bes);
   } else if (sekme === "kap") {
     tablo("Temettü (takip ettiğiniz hisseler)", ["Hisse", "Son temettü tarihi", "Pay başı TL", "Yaklaşan hak kullanımı"], (veri.temettu || []).map(x => [x.kod, x.son, x.tutar, x.yaklasan]));
     const k = kart("KAP bildirimleri (son 4 gün)");
@@ -204,8 +206,8 @@ function ciz() {
     const hafta = g => { const d = new Date(g); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
     const son = {}; gunler.forEach((g, i) => son[hafta(g)] = i);
     const idx = Object.values(son), deg = (a, j) => imza((a[idx[j]] / a[j ? idx[j - 1] : 0] - 1) * 100);
-    const [bs, fs, xs] = ["b", "f", "x"].map(a => r.map(v => v[a]));
-    tablo("Haftalık rapor (%)", ["Hafta", "Hisse botu", "Fon", "BIST 100", "Faiz"], Object.keys(son).map((h, j) => [h, deg(bs, j), deg(fs, j), deg(xs, j), deg(faizEgri, j)]));
+    const [bs, fs, xs, us, al] = ["b", "f", "x", "u", "a"].map(a => r.map(v => v[a]));
+    tablo("Haftalık rapor (%)", ["Hafta", "Hisse botu", "Fon", "BIST 100", "Faiz", "Dolar", "Gram altın"], Object.keys(son).map((h, j) => [h, deg(bs, j), deg(fs, j), deg(xs, j), deg(faizEgri, j), us[idx[j]] ? deg(us, j) : "–", al[idx[j]] ? deg(al, j) : "–"]));
   }
 }
 function hesaplayici(teknik) {
@@ -248,6 +250,49 @@ async function defter(teknik) {
     if (r.tur === "islem" && son) el("div", `K/Z ${imza(r.adet * (son - r.fiyat))} TL (%${imza((son / r.fiyat - 1) * 100)})`, son >= r.fiyat ? "y" : "r", s);
     el("button", "Sil", "", s).onclick = async () => { await db.from("kayit").delete().eq("id", r.id); ciz(); };
   });
+}
+async function besCiz(sonuc) {
+  const { data } = await db.from("bes").select("veri").maybeSingle();
+  if (sekme !== "bes") return;
+  const v = data?.veri || { giris: "", dogum: "", fonlar: [] };
+  const kaydet = async () => {
+    const { data: { session } } = await db.auth.getSession();
+    const { error } = await db.from("bes").upsert({ owner: session.user.id, veri: v });
+    if (error) el("div", "Kaydedilemedi: " + error.message, "k sat"); else ciz();
+  };
+  const form = (baslik, html, islem) => {
+    const k = kart(baslik); k.insertAdjacentHTML("beforeend", `<form>${html}<button>Kaydet</button></form>`);
+    const f = k.querySelector("form"); f.onsubmit = e => { e.preventDefault(); islem(f); kaydet(); }; return f;
+  };
+  const a = form("BES bilgileriniz", `<label class="m">Sisteme giriş tarihi<input name="giris" type="date" required></label><label class="m">Doğum yılı<input name="dogum" type="number" min="1930" max="2015" required></label>`, f => { v.giris = f.giris.value; v.dogum = +f.dogum.value; });
+  a.giris.value = v.giris; a.dogum.value = v.dogum;
+  form("Fon ekle", `<input name="kod" placeholder="Fon kodu (3 harf)" pattern="[A-Za-z0-9]{3}" required><input name="adet" type="number" step="any" min="0" placeholder="Pay adedi" required><input name="maliyet" type="number" step="any" min="0" placeholder="Yatırılan tutar TL (biliyorsanız)"><label class="m"><input name="devlet" type="checkbox" style="width:auto"> Devlet katkısı fonu</label>`,
+    f => v.fonlar.push({ kod: f.kod.value.toUpperCase(), adet: +f.adet.value, maliyet: f.maliyet.value ? +f.maliyet.value : null, devlet: f.devlet.checked }));
+  const bilgi = sonuc?.fonlar || {};
+  let kendi = 0, devlet = 0, kazanc = 0;
+  const liste = kart("Fonlarım");
+  if (sonuc?.hata) el("div", "BES verisi güncellenemedi: " + sonuc.hata, "r", liste);
+  if (!v.fonlar.length) el("div", "Henüz fon eklemediniz.", "m", liste);
+  v.fonlar.forEach((h, i) => {
+    const f = bilgi[h.kod], k = el("div", "", "k", liste), deger = f?.fiyat ? h.adet * f.fiyat : null;
+    if (deger != null) { h.devlet ? devlet += deger : kendi += deger; if (h.maliyet != null) kazanc += deger - h.maliyet; }
+    el("div", `${h.kod}${h.devlet ? " (devlet katkısı)" : ""} · ${sayi(h.adet)} pay${deger != null ? " · " + sayi(deger) + " TL" : ""}`, "", k);
+    if (!f) el("div", "Fiyat için “Botu şimdi çalıştır”a basın.", "m", k);
+    else if (f.hata) el("div", f.hata, "r", k);
+    else {
+      el("div", f.ad, "m", k);
+      el("div", `1 ay ${imza(f.g1)} · 3 ay ${imza(f.g3)} · 1 yıl ${imza(f.y1)} · tür ortancası ${imza(f.ortanca)} (${f.akran} fon)${h.maliyet != null && deger != null ? " · K/Z " + imza(deger - h.maliyet) + " TL" : ""}`, "", k);
+      el("div", f.oneri, f.oneri.startsWith("Türünde geride") ? "r" : "y", k);
+    }
+    el("button", "Sil", "", k).onclick = () => { v.fonlar.splice(i, 1); kaydet(); };
+  });
+  if (v.giris && v.dogum && kendi + devlet > 0) {
+    const yil = (Date.now() - new Date(v.giris)) / 31557600000, emekli = yil >= 10 && new Date().getFullYear() - v.dogum >= 56;
+    const hak = emekli ? 1 : yil >= 10 ? 0.6 : yil >= 6 ? 0.35 : yil >= 3 ? 0.15 : 0, stopaj = emekli ? 0.05 : yil >= 10 ? 0.1 : 0.15;
+    kart("Özet (yaklaşık)", `<div>Kendi birikiminiz: ${sayi(kendi)} TL</div><div>Devlet katkısı hesabı: ${sayi(devlet)} TL</div><div>Sistemde ${sayi(yil)} yıl · devlet katkısında hak ediş %${hak * 100}</div><div>Bugün ayrılırsanız ele geçen: ${sayi(kendi + devlet * hak - Math.max(0, kazanc) * stopaj)} TL (getiri stopajı %${stopaj * 100})</div>`);
+  }
+  tablo("Şirketinizde türlerine göre 1 yılda en iyi fonlar", ["Tür", "Kod", "1 yıl %", "3 ay %", "Fon adı"], (sonuc?.en_iyi || []).map(x => [x.tur, x.kod, imza(x.y1), imza(x.g3), x.ad]));
+  el("p", "Fon dağılımını yılda en fazla 12 kez değiştirebilirsiniz. Geçmiş getiri geleceği göstermez; yatırım tavsiyesi değildir. Sözleşme veya kimlik numarası girmeyin.", "m");
 }
 async function yukle() {
   const { data, error } = await db.from("bot_state").select("data,updated_at").maybeSingle();

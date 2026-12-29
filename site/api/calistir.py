@@ -44,7 +44,7 @@ def haberler(once, p, cz, rapor, hafta=None):
         s.append(f"Haftalık rapor (başlangıçtan beri): hisse {deg('b')}, fon {deg('f')}, BIST 100 {deg('x')}")
     return "\n".join(s)
 
-def calis(onceki, takip=()):
+def calis(onceki, takip=(), bes=None):
     import yfinance as yf
     import bot
     yf.set_tz_cache_location("/tmp")
@@ -107,7 +107,25 @@ def calis(onceki, takip=()):
             kr = {**karne.hesapla(open("hisseler.txt").read().split()), "test": kr.get("test"), "fontest": kr.get("fontest"), "fren": kr.get("fren")}
         except Exception as e:
             kr = {**kr, "hata": str(e)[:200]}
-    rpc("bot_yaz", p_data={"haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    try:
+        kur, altin = (yf.Ticker(k).history(period="1y")["Close"].dropna() for k in ("TRY=X", "GC=F"))
+        for s in (kur, altin):
+            s.index = s.index.tz_localize(None).normalize()
+        for g, r in rapor.items():
+            r["u"] = round(float(kur.asof(g)), 4)
+            r["a"] = round(float(altin.asof(g)) * r["u"] / 31.1035, 2)  # gram altın TL
+    except Exception:
+        pass
+    bes_sonuc = onceki.get("bes")
+    kodlar = [x["kod"] for x in (bes or {}).get("fonlar", [])]
+    if kodlar:
+        import time, bes as bes_modul
+        try:
+            time.sleep(12)
+            bes_sonuc = bes_modul.degerlendir(kodlar)
+        except Exception as e:
+            bes_sonuc = {**(bes_sonuc or {}), "hata": str(e)[:200]}
+    rpc("bot_yaz", p_data={"bes": bes_sonuc, "haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
 
 class handler(BaseHTTPRequestHandler):
@@ -126,7 +144,7 @@ class handler(BaseHTTPRequestHandler):
                     pass
             if not yetkili:
                 return self.yanit(401, "Yetkisiz")
-            calis(durum["data"], durum.get("takip") or [])
+            calis(durum["data"], durum.get("takip") or [], durum.get("bes"))
             self.yanit(200, "Tamam")
         except BaseException as e:
             self.yanit(500, f"Hata: {type(e).__name__}: {e}"[:300])
