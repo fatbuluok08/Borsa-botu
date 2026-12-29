@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
+DURDUR = None        # zarar freni: None, "zarar" veya "dusus"
 IZ_SUREN = False      # True: sabit hedef yerine yükselen zarar-kes
 YASAK_GUN = set()     # yeni sinyal üretilmeyen günler (piyasa filtresi)
 # TCMB PPK karar günleri (2027 ilk yarı): karar günü ve önceki gün yeni alım yapılmaz
@@ -130,7 +131,19 @@ def gun_isle(p, veri, gun):
             if IZ_SUREN:
                 z["stop"] = max(z["stop"], z["son"] * (1 - 3 * z["atr"]))
 
+def frenli(p, gun):
+    """Zarar freni: yeni alım durdurulmalı mı?"""
+    if DURDUR == "zarar":  # son 14 günde 2 veya daha fazla zarar-kes
+        return sum(i["islem"] == "SAT" and i["neden"] == "zarar-kes" and (gun - pd.Timestamp(i["tarih"])).days <= 14 for i in p["islemler"]) >= 2
+    if DURDUR == "dusus":  # portföy zirvesinin %3 altında
+        deger = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
+        p["tepe"] = max(p.get("tepe", deger), deger)
+        return deger < 0.97 * p["tepe"]
+    return False
+
 def sinyal_uret(p, veri, gun):
+    if frenli(p, gun):
+        return
     if gun in YASAK_GUN:
         return
     adaylar = [(float(d.loc[gun].hacim), k, d.loc[:gun]) for k, d in veri.items()

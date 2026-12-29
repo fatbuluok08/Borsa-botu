@@ -54,7 +54,7 @@ FAIZ = [("2022-01-01", 14), ("2022-08-18", 13), ("2022-09-22", 12), ("2022-10-20
         ("2024-12-26", 47.5), ("2025-01-23", 45), ("2025-03-06", 42.5), ("2025-04-17", 46), ("2025-07-24", 43),
         ("2025-09-11", 40.5), ("2025-10-23", 39.5), ("2025-12-11", 38), ("2026-01-22", 37), ("2026-10-22", 36)]
 
-def test(kodlar, tekrar=15):
+def test(kodlar, tekrar=15, frenler=False):
     """Mevcut alış kuralı ile birleşik puan (6+) kuralını aynı risk kurallarıyla geçmişte dener."""
     ham = yf.download([k + ".IS" for k in kodlar], period="5y", auto_adjust=True, group_by="ticker", progress=False)
     mevcut, puanli = {}, {}
@@ -79,7 +79,8 @@ def test(kodlar, tekrar=15):
         a = s[:"2024-12-31"]
         return (a.iloc[-1] / s.iloc[0] - 1) * 100, (s.iloc[-1] / a.iloc[-1] - 1) * 100, (s / s.cummax() - 1).min() * 100
 
-    def kos(veri, tohum):
+    def kos(veri, tohum, fren=None):
+        bot.DURDUR = fren
         r = np.random.default_rng(tohum)
         for d in veri.values():
             d["hacim"] = r.random(len(d))  # aynı gün sinyal verenlerden hangisinin alınacağı
@@ -92,12 +93,14 @@ def test(kodlar, tekrar=15):
             egri[g] = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
         return (*olc(pd.Series(egri)), sum(i["islem"] == "SAT" for i in p["islemler"]))
 
-    eski = bot.temel, bot.YASAK_GUN, bot.GUC
+    eski = bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR
     bot.temel, bot.YASAK_GUN, bot.GUC = (lambda k: (0, "")), set(), None
     try:
-        sonuc = {ad: np.array([kos(v, t) for t in range(tekrar)]) for ad, v in (("Mevcut kural", mevcut), ("Birleşik puan 6+", puanli))}
+        secenek = ([("Mevcut kural", mevcut, None), ("Art arda zarar freni", mevcut, "zarar"), ("Düşüş freni (%3)", mevcut, "dusus")] if frenler
+                   else [("Mevcut kural", mevcut, None), ("Birleşik puan 6+", puanli, None)])
+        sonuc = {ad: np.array([kos(v, t, d) for t in range(tekrar)]) for ad, v, d in secenek}
     finally:
-        bot.temel, bot.YASAK_GUN, bot.GUC = eski
+        bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR = eski
     satirlar = []
     for ad, m in sonuc.items():
         o = np.median(m, axis=0)

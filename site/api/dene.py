@@ -20,9 +20,9 @@ class handler(BaseHTTPRequestHandler):
         try:
             import yfinance as yf, karne
             yf.set_tz_cache_location("/tmp")
-            sonuc = karne.test(open(os.path.join(KOK, "hisseler.txt")).read().split(), tekrar=10)
+            sonuc = karne.test(open(os.path.join(KOK, "hisseler.txt")).read().split(), tekrar=10, frenler=True)
             veri = rpc("bot_oku")["data"]
-            veri.setdefault("karne", {})["test"] = sonuc
+            veri.setdefault("karne", {})["fren"] = sonuc
             rpc("bot_yaz", p_data=veri)
             kod, metin = 200, json.dumps(sonuc, ensure_ascii=False)
         except Exception as e:

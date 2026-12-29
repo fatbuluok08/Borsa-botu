@@ -104,7 +104,7 @@ def calis(onceki, takip=()):
     kr = onceki.get("karne") or {}
     if kr.get("tarih", "") < str(date.today() - timedelta(days=7)):  # haftada bir
         try:
-            kr = {**karne.hesapla(open("hisseler.txt").read().split()), "test": kr.get("test"), "fontest": kr.get("fontest")}
+            kr = {**karne.hesapla(open("hisseler.txt").read().split()), "test": kr.get("test"), "fontest": kr.get("fontest"), "fren": kr.get("fren")}
         except Exception as e:
             kr = {**kr, "hata": str(e)[:200]}
     rpc("bot_yaz", p_data={"haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})

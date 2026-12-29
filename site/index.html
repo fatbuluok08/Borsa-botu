@@ -182,6 +182,8 @@ function ciz() {
       (kr.satirlar || []).map(x => [x.ad, x.yon, x.yorum, imza(x.f5), imza(x.f20), imza(x.d1), imza(x.d2), x.isabet, x.sayi]));
     if (kr.test) tablo(`Alış kuralı testi (zarar-kes ve masraflar dahil, ${kr.test.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "En kötü / en iyi", "2025–26 %", "En kötü / en iyi ", "En büyük düşüş %", "İşlem"],
       kr.test.satirlar.map(x => [x.ad, imza(x.d1), x.d1a ? x.d1a.join(" / ") : "–", imza(x.d2), x.d2a ? x.d2a.join(" / ") : "–", sayi(x.dusus), x.islem ?? "–"]));
+    if (kr.fren) tablo(`Zarar freni testi (${kr.fren.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "2025–26 %", "En büyük düşüş %", "İşlem"],
+      kr.fren.satirlar.map(x => [x.ad, imza(x.d1), imza(x.d2), sayi(x.dusus), x.islem ?? "–"]));
     el("p", "Liste bugünün hisselerinden oluştuğu için sonuçlar olduğundan iyi görünebilir. Küçük farklar şans olabilir.", "m");
   } else if (sekme === "fon") {
     if (c) {
@@ -224,7 +226,7 @@ function hesaplayici(teknik) {
 async function defter(teknik) {
   hesaplayici(teknik);
   const k = kart("Alış kaydı veya fiyat alarmı ekle");
-  k.insertAdjacentHTML("beforeend", `<form><select name="tur"><option value="islem">Gerçek alışım</option><option value="alarm">Fiyat alarmı</option></select><select name="kod"></select><input name="adet" type="number" step="any" min="0" placeholder="Adet (alış için)"><input name="fiyat" type="number" step="any" min="0.01" placeholder="Alış fiyatı / alarm fiyatı" required><button>Kaydet</button></form><p class="r"></p><p class="m">Alarm, borsa saatlerinde 30 dakikada bir kontrol edilir (veri 15 dk gecikmeli), bir kez bildirir ve silinir.</p>`);
+  k.insertAdjacentHTML("beforeend", `<form><select name="tur"><option value="islem">Gerçek alışım</option><option value="alarm">Fiyat alarmı</option></select><select name="kod"></select><input name="adet" type="number" step="any" min="0" placeholder="Adet (alış için)"><input name="fiyat" type="number" step="any" min="0.01" placeholder="Alış fiyatı / alarm fiyatı" required><button>Kaydet</button></form><p class="r"></p><p class="m">Sanal ve defterdeki pozisyonların zarar-kes/hedef seviyeleri ile alarmlar borsa saatlerinde 30 dakikada bir kontrol edilir (veri 15 dk gecikmeli), bir kez bildirir ve silinir.</p>`);
   const form = k.querySelector("form"), hata = k.querySelector("p.r");
   const fiyat = Object.fromEntries(teknik.map(x => [x.hisse, x.fiyat]));
   Object.keys(fiyat).sort().forEach(h => el("option", h, "", form.kod).value = h);
