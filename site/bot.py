@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
-DURDUR = None        # zarar freni: None, "zarar" veya "dusus"
+DURDUR = "dusus"     # zarar freni: None, "zarar" veya "dusus"
 IZ_SUREN = False      # True: sabit hedef yerine yükselen zarar-kes
 YASAK_GUN = set()     # yeni sinyal üretilmeyen günler (piyasa filtresi)
 # TCMB PPK karar günleri (2027 ilk yarı): karar günü ve önceki gün yeni alım yapılmaz

@@ -157,6 +157,7 @@ function ciz() {
     tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(x => [x.hisse, x.kapanis, x.temel, etki(x.hisse)]));
     tablo("Kapanan işlemler", ["Tarih", "Hisse", "Giriş", "Çıkış", "K/Z TL", "Neden"], p.islemler.filter(i => i.islem === "SAT").reverse().map(i => [i.tarih, i.hisse, i.giris, i.fiyat, imza(i.kz), i.neden]));
     tablo("Sinyal adayları", ["Hisse", "Gün", "Fiyat", "Zarar-kes", "Hedef", "Temel"], t.satirlar.map(x => [x.Hisse, x["Sinyal günü"], x["Son kapanış"], x["Zarar-kes"], x.Hedef, x.Temel]));
+    if (p.tepe && bp < 0.97 * p.tepe) el("div", "Zarar freni devrede: portföy zirvesinin %3 altında, yeni alım yapılmıyor.", "k sat");
     const g = [...acik.map(([h]) => h), ...p.bekleyen.map(x => x.hisse)].map(h => Object.keys(GRUP).find(k => GRUP[k].split(" ").includes(h))).filter(Boolean);
     if (new Set(g).size < g.length) el("div", "Sektör yoğunlaşması: birden fazla hisseniz aynı grupta.", "k sat");
   } else if (sekme === "kap") {
