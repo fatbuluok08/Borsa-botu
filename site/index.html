@@ -165,7 +165,7 @@ function ciz() {
   } else if (sekme === "ai") {
     const y = veri.ai || {};
     const k = kart("Yapay zekâ yorumu");
-    if (y.hata) el("div", "Yorum alınamadı: " + y.hata, "r", k);
+    if (y.hata) el("div", "Yapay zekâ yorumu için Vercel’de ödeme kartı eklemeniz gerekiyor. Aşağıdaki, verilerden otomatik üretilen özettir.", "k sat", k);
     el("div", y.metin || "Henüz yorum yok. Botu çalıştırın.", "", k).style.whiteSpace = "pre-line";
     el("p", `${y.model || ""} ${y.saat ? new Date(y.saat).toLocaleDateString("tr-TR") : ""} · Yapay zekâ yanılabilir; yatırım tavsiyesi değildir. Tutar bilgisi gönderilmez.`, "m", k);
   } else if (sekme === "kap") {

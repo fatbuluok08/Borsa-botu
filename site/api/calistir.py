@@ -140,7 +140,7 @@ def calis(onceki, takip=(), bes=None, token=None):
         try:
             yapay = dict(ai.yorumla(ozet, token), saat=tsi.isoformat())
         except Exception as e:
-            yapay = {**yapay, "hata": str(e)[:250]}
+            yapay = dict(metin=ai.kural_ozeti(ozet), model="Otomatik kural özeti (yapay zekâ değil)", saat=tsi.isoformat(), hata=str(e)[:250])
     rpc("bot_yaz", p_data={"ai": yapay, "bes": bes_sonuc, "haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
 

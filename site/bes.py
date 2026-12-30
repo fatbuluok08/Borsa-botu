@@ -2,7 +2,7 @@
 import statistics, time
 import fon
 
-TURLER = [("Devlet katkısı", ("KATKI",)), ("Başlangıç", ("BAŞLANGIÇ",)), ("Para piyasası", ("PARA PİYASASI",)),
+TURLER = [("Devlet katkısı", ("KATKI",)), ("Fon sepeti", ("FON SEPET",)), ("Başlangıç", ("BAŞLANGIÇ",)), ("Para piyasası", ("PARA PİYASASI",)),
           ("Altın ve kıymetli maden", ("ALTIN", "KIYMETLİ MADEN")), ("Döviz ve dış borçlanma", ("DÖVİZ", "DIŞ BORÇLANMA", "EUROBOND")),
           ("Yabancı hisse", ("YABANCI",)), ("Hisse ve endeks", ("HİSSE", "ENDEKS")), ("Borçlanma araçları", ("BORÇLANMA",)),
           ("Kira sertifikası", ("KİRA SERTİFİKA",)), ("Katılım", ("KATILIM",)), ("Değişken ve dengeli", ("DEĞİŞKEN", "DENGELİ", "KARMA")), ("Standart", ("STANDART",))]
@@ -28,6 +28,10 @@ def degerlendir(kodlar):
     sonuc, turler = {}, set()
     for kod in kodlar:
         f = tum.get(kod)
+        if not f and kod in bilgi:  # katkı fonları getiri listesinde yok: yalnızca fiyat
+            sonuc[kod] = dict(kod=kod, ad=bilgi[kod].get("fonUnvan"), tur="Devlet katkısı", fiyat=bilgi[kod].get("fiyat"),
+                              oneri="Katkı fonu: getiri karşılaştırması yok")
+            continue
         if not f:
             sonuc[kod] = dict(hata="TEFAS emeklilik fonlarında bulunamadı")
             continue
