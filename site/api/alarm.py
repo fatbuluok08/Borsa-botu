@@ -61,6 +61,24 @@ def seviye_kontrol(durum):
         bildir("\n".join(mesajlar))
     return len(mesajlar)
 
+def ozet_bildir(durum):
+    """Borsa saatlerinde her çalışmada elinizdeki hisselerin kısa fiyat özetini gönderir."""
+    simdi = datetime.now(timezone.utc) + timedelta(hours=3)
+    if simdi.weekday() > 4 or not (10, 15) <= (simdi.hour, simdi.minute) <= (18, 15):
+        return 0
+    p = (durum.get("data") or {}).get("portfoy") or {}
+    kodlar = sorted(set(p.get("pozisyon", {})) | {r["kod"] for r in durum.get("defter") or []})
+    satirlar = []
+    import yfinance as yf
+    yf.set_tz_cache_location("/tmp")
+    for ad, sembol in [(k, k + ".IS") for k in kodlar] + [("BIST 100", "XU100.IS")]:
+        h = yf.Ticker(sembol).history(period="5d")["Close"].dropna()
+        if len(h) > 1:
+            satirlar.append(f"{ad} {h.iloc[-1]:.2f} (%{(h.iloc[-1] / h.iloc[-2] - 1) * 100:+.1f})")
+    if satirlar:
+        bildir(f"{simdi:%H:%M} özeti: " + " · ".join(satirlar))
+    return len(satirlar)
+
 def kontrol():
     durum = rpc("bot_oku")
     alarmlar = durum.get("alarmlar") or []
@@ -72,6 +90,10 @@ def kontrol():
         seviye = seviye_kontrol(durum)
     except Exception as e:
         seviye = f"seviye okunamadı ({type(e).__name__})"
+    try:
+        ozet = ozet_bildir(durum)
+    except Exception as e:
+        ozet = f"gönderilemedi ({type(e).__name__})"
     gelen = []
     for a in alarmlar:
         f = fiyat_al(a["kod"])
@@ -81,7 +103,7 @@ def kontrol():
         bildir("\n".join(m for _, m in gelen))
         for kimlik, _ in gelen:
             rpc("bot_alarm_sil", p_id=kimlik)
-    return f"{len(alarmlar)} alarm, {len(gelen)} tetiklendi, yeni KAP: {kap_sayi}, seviye uyarısı: {seviye}"
+    return f"{len(alarmlar)} alarm, {len(gelen)} tetiklendi, yeni KAP: {kap_sayi}, seviye uyarısı: {seviye}, özet: {ozet}"
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):

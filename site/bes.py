@@ -25,32 +25,21 @@ def degerlendir(kodlar):
                         tur=next((t for t, k in TURLER if any(x in ad for x in k)), "Diğer"),
                         fiyat=(bilgi.get(kod) or {}).get("fiyat"), g1=s.get("getiri1a"), g3=s.get("getiri3a"),
                         g6=s.get("getiri6a"), y1=s.get("getiri1y"))
-    sonuc = {}
+    sonuc, turler = {}, set()
     for kod in kodlar:
         f = tum.get(kod)
         if not f:
             sonuc[kod] = dict(hata="TEFAS emeklilik fonlarında bulunamadı")
             continue
-        akran = [x for x in tum.values() if x["sirket"] == f["sirket"] and x["tur"] == f["tur"] and x["y1"] is not None]
-        ortanca = statistics.median(x["y1"] for x in akran) if akran else None
-        en_iyi = max(akran, key=lambda x: x["y1"]) if akran else None
-        genel = [x["y1"] for x in tum.values() if x["tur"] == f["tur"] and x["y1"] is not None]
-        genel_ortanca = statistics.median(genel) if genel else None
+        turler.add(f["tur"])
+        akran = [x for x in tum.values() if x["tur"] == f["tur"] and x["y1"] is not None]
+        genel = statistics.median(x["y1"] for x in akran) if akran else None
         if f["y1"] is None:
-            oneri = "1 yıllık veri yok, karşılaştırılamadı"
-        elif len(akran) <= 1:
-            durum = "altında" if f["y1"] < genel_ortanca else "üstünde veya eşit"
-            oneri = f"Şirketinizde bu türde başka fon yok. Tüm BES şirketlerinin aynı tür ortancasının {durum}."
-        elif f["y1"] < ortanca and en_iyi["kod"] != kod:
-            oneri = f"Türünde geride. İncelenebilir: {en_iyi['kod']} (1 yıl %{en_iyi['y1']:.1f})"
+            oneri = "1 yıllık veri yok"
+        elif f["y1"] < genel:
+            oneri = "Tüm BES fonlarında türünün ortancasının altında"
         else:
-            oneri = "Şirketinizdeki aynı tür fonlar içinde ortada veya üstünde"
-        sonuc[kod] = dict(f, ortanca=ortanca, akran=len(akran), genel=genel_ortanca, genel_sayi=len(genel), oneri=oneri)
-    sirketler = {f["sirket"] for f in sonuc.values() if "sirket" in f}
-    en_iyiler = []
-    for s in sirketler:
-        for tur, _ in TURLER:
-            grup = [x for x in tum.values() if x["sirket"] == s and x["tur"] == tur and x["y1"] is not None]
-            if grup:
-                en_iyiler.append(max(grup, key=lambda x: x["y1"]))
-    return dict(tarih=gun, fonlar=sonuc, en_iyi=sorted(en_iyiler, key=lambda x: -x["y1"]))
+            oneri = "Türünün ortancasında veya üstünde"
+        sonuc[kod] = dict(f, genel=genel, genel_sayi=len(akran), oneri=oneri)
+    en_iyi = [x for t, _ in TURLER if t in turler for x in sorted((y for y in tum.values() if y["tur"] == t and y["y1"] is not None), key=lambda y: -y["y1"])[:3]]
+    return dict(tarih=gun, fonlar=sonuc, en_iyi=en_iyi)

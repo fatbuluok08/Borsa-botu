@@ -44,7 +44,7 @@ def haberler(once, p, cz, rapor, hafta=None):
         s.append(f"Haftalık rapor (başlangıçtan beri): hisse {deg('b')}, fon {deg('f')}, BIST 100 {deg('x')}")
     return "\n".join(s)
 
-def calis(onceki, takip=(), bes=None):
+def calis(onceki, takip=(), bes=None, token=None):
     import yfinance as yf
     import bot
     yf.set_tz_cache_location("/tmp")
@@ -117,7 +117,7 @@ def calis(onceki, takip=(), bes=None):
     except Exception:
         pass
     bes_sonuc = onceki.get("bes")
-    kodlar = [x["kod"] for x in (bes or {}).get("fonlar", [])]
+    kodlar = sorted({x["kod"] for h in (bes or {}).get("hesaplar", []) for x in h.get("fonlar", [])})
     if kodlar:
         import time, bes as bes_modul
         try:
@@ -125,7 +125,23 @@ def calis(onceki, takip=(), bes=None):
             bes_sonuc = bes_modul.degerlendir(kodlar)
         except Exception as e:
             bes_sonuc = {**(bes_sonuc or {}), "hata": str(e)[:200]}
-    rpc("bot_yaz", p_data={"bes": bes_sonuc, "haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    yapay = onceki.get("ai") or {}
+    if yapay.get("saat", "") < (tsi - timedelta(hours=4)).isoformat():
+        import ai
+        ozet = dict(
+            bist100=tarama.get("trend"),
+            hisseler=[dict(kod=r["hisse"], fiyat=r["fiyat"], teknik=r["karar"], destek=r["destek"], direnc=r["direnc"],
+                           pozisyon={a: round(p["pozisyon"][r["hisse"]][a], 2) for a in ("giris", "stop", "hedef")} if r["hisse"] in p["pozisyon"] else None)
+                      for r in tk if r["hisse"] in izle],
+            fon_turleri=[{a: t[a] for a in ("ad", "g1", "g3", "g6")} for t in fonlar.get("turler", [])],
+            fon_cuzdani=[z["kod"] + " " + z["tur"] for z in (cz or {}).get("pozisyon", [])],
+            bes=[{a: f.get(a) for a in ("kod", "tur", "g3", "y1", "genel")} for f in (bes_sonuc or {}).get("fonlar", {}).values()],
+            not_="Politika faizi %36, yıllık enflasyon %30,08")
+        try:
+            yapay = dict(ai.yorumla(ozet, token), saat=tsi.isoformat())
+        except Exception as e:
+            yapay = {**yapay, "hata": str(e)[:250]}
+    rpc("bot_yaz", p_data={"ai": yapay, "bes": bes_sonuc, "haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
 
 class handler(BaseHTTPRequestHandler):
@@ -144,7 +160,7 @@ class handler(BaseHTTPRequestHandler):
                     pass
             if not yetkili:
                 return self.yanit(401, "Yetkisiz")
-            calis(durum["data"], durum.get("takip") or [], durum.get("bes"))
+            calis(durum["data"], durum.get("takip") or [], durum.get("bes"), self.headers.get("x-vercel-oidc-token"))
             self.yanit(200, "Tamam")
         except BaseException as e:
             self.yanit(500, f"Hata: {type(e).__name__}: {e}"[:300])
