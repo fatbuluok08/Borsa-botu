@@ -268,6 +268,7 @@ async function besCiz(sonuc) {
   a.giris.value = v.giris; a.dogum.value = v.dogum;
   form("Fon ekle", `<input name="kod" placeholder="Fon kodu (3 harf)" pattern="[A-Za-z0-9]{3}" required><input name="adet" type="number" step="any" min="0" placeholder="Pay adedi" required><input name="maliyet" type="number" step="any" min="0" placeholder="Yatırılan tutar TL (biliyorsanız)"><label class="m"><input name="devlet" type="checkbox" style="width:auto"> Devlet katkısı fonu</label>`,
     f => v.fonlar.push({ kod: f.kod.value.toUpperCase(), adet: +f.adet.value, maliyet: f.maliyet.value ? +f.maliyet.value : null, devlet: f.devlet.checked }));
+  if (!(v.giris && v.dogum)) el("div", "Ayrılırsanız ne alacağınızı görmek için giriş tarihinizi ve doğum yılınızı kaydedin.", "k sat");
   const bilgi = sonuc?.fonlar || {};
   let kendi = 0, devlet = 0, kazanc = 0;
   const liste = kart("Fonlarım");
@@ -281,8 +282,8 @@ async function besCiz(sonuc) {
     else if (f.hata) el("div", f.hata, "r", k);
     else {
       el("div", f.ad, "m", k);
-      el("div", `1 ay ${imza(f.g1)} · 3 ay ${imza(f.g3)} · 1 yıl ${imza(f.y1)} · tür ortancası ${imza(f.ortanca)} (${f.akran} fon)${h.maliyet != null && deger != null ? " · K/Z " + imza(deger - h.maliyet) + " TL" : ""}`, "", k);
-      el("div", f.oneri, f.oneri.startsWith("Türünde geride") ? "r" : "y", k);
+      el("div", `1 ay ${imza(f.g1)} · 3 ay ${imza(f.g3)} · 1 yıl ${imza(f.y1)} · şirketinizde ortanca ${imza(f.ortanca)} (${f.akran} fon) · tüm BES ortancası ${imza(f.genel)} (${f.genel_sayi ?? "–"} fon)${h.maliyet != null && deger != null ? " · K/Z " + imza(deger - h.maliyet) + " TL" : ""}`, "", k);
+      el("div", f.oneri, /geride|altında/.test(f.oneri) ? "r" : "y", k);
     }
     el("button", "Sil", "", k).onclick = () => { v.fonlar.splice(i, 1); kaydet(); };
   });
