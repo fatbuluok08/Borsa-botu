@@ -283,11 +283,16 @@ async function besCiz(sonuc) {
       const tarih = sonraki ? new Date(bas.getFullYear() + sonraki, bas.getMonth(), bas.getDate()).toLocaleDateString("tr-TR") : null;
       el("div", `Devlet katkısında hak ediş %${hak}: ${sayi(Math.round(devlet * hak / 100))} TL.` + (tarih ? ` Sonraki kademe %${{ 3: 15, 6: 35, 10: 60 }[sonraki]}: ${tarih}.` : ""), "m", k);
     }
-    k.insertAdjacentHTML("beforeend", `<form><input name="ad" placeholder="Hesap adı"><input name="giris" type="date"><input name="kod" placeholder="Fon kodu (ekle/güncelle)" pattern="[A-Za-z0-9]{3}"><input name="tutar" type="number" step="any" min="0" placeholder="Güncel tutar TL (0 = sil)"><label class="m"><input name="devlet" type="checkbox" style="width:auto"> Devlet katkısı fonu</label><button>Kaydet</button></form>`);
+    k.insertAdjacentHTML("beforeend", `<form><input name="ad" placeholder="Hesap adı"><input name="giris" type="date"><input name="kod" placeholder="Fon kodu (ekle/güncelle)" pattern="[A-Za-z0-9]{3}"><input name="tutar" type="number" step="any" min="0" placeholder="Güncel tutar TL (0 = sil)"><label class="m"><input name="devlet" type="checkbox" style="width:auto"> Devlet katkısı fonu</label><input name="hedef" placeholder="Hedef %: CFA:30, VEH:20 (boş = hedef yok)"><button>Kaydet</button></form>`);
     const form = k.querySelector("form"); form.ad.value = h.ad; form.giris.value = h.giris || "";
+    form.hedef.value = Object.entries(h.hedef || {}).map(([a, b]) => a + ":" + b).join(", ");
     form.onsubmit = e => {
       e.preventDefault();
       h.ad = form.ad.value || h.ad; h.giris = form.giris.value;
+      const hedef = Object.fromEntries([...form.hedef.value.toUpperCase().matchAll(/([A-Z0-9]{3})\s*:\s*(\d+)/g)].map(m => [m[1], +m[2]]));
+      const top = Object.values(hedef).reduce((a, b) => a + b, 0);
+      if (top && top !== 100) return el("div", "Hedef yüzdelerinin toplamı 100 olmalı (şu an " + top + ").", "r", k);
+      h.hedef = top ? hedef : undefined;
       const kod = form.kod.value.toUpperCase();
       if (kod && form.tutar.value !== "") {
         h.fonlar = h.fonlar.filter(x => x.kod !== kod);
@@ -296,6 +301,14 @@ async function besCiz(sonuc) {
       }
       kaydet();
     };
+    if (h.hedef) {
+      const kendi = h.fonlar.filter(x => !x.devlet), top = kendi.reduce((t, x) => t + deger(x), 0);
+      const kodlar = [...new Set([...kendi.map(x => x.kod), ...Object.keys(h.hedef)])];
+      tablo(`${h.ad}: hedefe göre sapma (devlet katkısı hariç)`, ["Kod", "Hedef %", "Şu an %", "Fark", "Taşınacak TL"], kodlar.map(kod => {
+        const d = kendi.filter(x => x.kod === kod).reduce((t, x) => t + deger(x), 0), pay = top ? d / top * 100 : 0, hd = h.hedef[kod] || 0;
+        return [kod, hd, Math.round(pay), imza(Math.round(pay - hd)), imza(Math.round((hd - pay) / 100 * top))];
+      }));
+    }
   });
   el("button", "Yeni BES hesabı ekle").onclick = () => { v.hesaplar.push({ ad: "Hesap " + (v.hesaplar.length + 1), giris: "", fonlar: [] }); kaydet(); };
   const liste = Object.entries(dagilim).sort((a, b) => b[1] - a[1]);

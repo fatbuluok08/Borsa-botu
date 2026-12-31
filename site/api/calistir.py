@@ -44,6 +44,25 @@ def haberler(once, p, cz, rapor, hafta=None):
         s.append(f"Haftalık rapor (başlangıçtan beri): hisse {deg('b')}, fon {deg('f')}, BIST 100 {deg('x')}")
     return "\n".join(s)
 
+def sapmalar(bes, sonuc):
+    """Hedef dağılımdan 5 puandan fazla sapan BES hesaplarını metne döker (devlet katkısı hariç)."""
+    fiyat = {k: v.get("fiyat") for k, v in (sonuc or {}).get("fonlar", {}).items()}
+    mesaj = []
+    for h in (bes or {}).get("hesaplar", []):
+        deger = {}
+        for x in h.get("fonlar", []):
+            if not x.get("devlet"):
+                d = x["adet"] * fiyat[x["kod"]] if x.get("adet") and fiyat.get(x["kod"]) else x.get("tutar") or 0
+                deger[x["kod"]] = deger.get(x["kod"], 0) + d
+        hedef, toplam = h.get("hedef"), sum(deger.values())
+        if not hedef or not toplam:
+            continue
+        fark = {k: deger.get(k, 0) / toplam * 100 - hedef.get(k, 0) for k in set(deger) | set(hedef)}
+        sapan = [f"{k} {v:+.0f} puan" for k, v in sorted(fark.items(), key=lambda a: -abs(a[1])) if abs(v) > 5]
+        if sapan:
+            mesaj.append(f"BES {h['ad']} hedeften saptı: " + ", ".join(sapan))
+    return "\n".join(mesaj)
+
 def calis(onceki, takip=(), bes=None, token=None):
     import yfinance as yf
     import bot
@@ -117,7 +136,7 @@ def calis(onceki, takip=(), bes=None, token=None):
     except Exception:
         pass
     bes_sonuc = onceki.get("bes")
-    kodlar = sorted({x["kod"] for h in (bes or {}).get("hesaplar", []) for x in h.get("fonlar", [])})
+    kodlar = sorted({x["kod"] for h in (bes or {}).get("hesaplar", []) for x in h.get("fonlar", [])} | {k for h in (bes or {}).get("hesaplar", []) for k in h.get("hedef", {})})
     if kodlar:
         import time, bes as bes_modul
         try:
@@ -141,7 +160,12 @@ def calis(onceki, takip=(), bes=None, token=None):
             yapay = dict(ai.yorumla(ozet, token), saat=tsi.isoformat())
         except Exception as e:
             yapay = dict(metin=ai.kural_ozeti(ozet), model="Otomatik kural özeti (yapay zekâ değil)", saat=tsi.isoformat(), hata=str(e)[:250])
-    rpc("bot_yaz", p_data={"ai": yapay, "bes": bes_sonuc, "haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
+    bes_hafta = onceki.get("bes_sapma")
+    sapma = sapmalar(bes, bes_sonuc)
+    hafta_no = "%d-%d" % tsi.isocalendar()[:2]
+    if sapma and bes_hafta != hafta_no:  # haftada en fazla bir hatırlatma
+        mesaj, bes_hafta = (mesaj + "\n" if mesaj else "") + sapma, hafta_no
+    rpc("bot_yaz", p_data={"bes_sapma": bes_hafta, "ai": yapay, "bes": bes_sonuc, "haftalik": hafta or onceki.get("haftalik"), "karne": kr, "kap": haber, "kap_hata": kap_hata, "temettu": kap.temettu(izle), "zaman": datetime.now(timezone.utc).isoformat(), "rapor": rapor, "endeks": [round(float(v), 2) for v in x.tail(90)], "portfoy": p, "tarama": json.load(open("data/tarama.json")), "teknik": tk, "fonlar": fonlar, "cuzdan": cz})
     bildir(mesaj)
 
 class handler(BaseHTTPRequestHandler):
