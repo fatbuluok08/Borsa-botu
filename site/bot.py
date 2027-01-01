@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
+MAKS_GUN = 0         # 0: süre sınırı yok
 DURDUR = "dusus"     # zarar freni: None, "zarar" veya "dusus"
 IZ_SUREN = False      # True: sabit hedef yerine yükselen zarar-kes
 YASAK_GUN = set()     # yeni sinyal üretilmeyen günler (piyasa filtresi)
@@ -119,6 +120,8 @@ def gun_isle(p, veri, gun):
             f, neden = min(float(b.Open), z["stop"]), "zarar-kes"
         elif not IZ_SUREN and b.High >= z["hedef"]:
             f, neden = max(float(b.Open), z["hedef"]), "hedef"
+        elif MAKS_GUN and (gun - pd.Timestamp(z["tarih"])).days >= MAKS_GUN:
+            f, neden = float(b.Close), "süre"
         if f:
             f *= 1 - KAYMA
             p["nakit"] += z["adet"] * f * (1 - KOMISYON)

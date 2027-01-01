@@ -214,6 +214,12 @@ function ciz() {
       kr.fren.satirlar.map(x => [x.ad, imza(x.d1), imza(x.d2), sayi(x.dusus), x.islem ?? "–"]));
     if (kr.iz) tablo(`Çıkış kuralı testi (${kr.iz.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "2025–26 %", "En büyük düşüş %", "İşlem"],
       kr.iz.satirlar.map(x => [x.ad, imza(x.d1), imza(x.d2), sayi(x.dusus), x.islem ?? "–"]));
+    if (kr.zaman) {
+      tablo(`Süre sınırı testi (üçlü bariyer; ${kr.zaman.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "2025–26 %", "En büyük düşüş %", "İşlem"],
+        kr.zaman.satirlar.map(x => [x.ad, imza(x.d1), imza(x.d2), sayi(x.dusus), x.islem ?? "–"]));
+      const m = kr.zaman.markov;
+      if (m) el("p", `Markov: BIST 100 yükseldiği günün ertesi %${m.uu}, düştüğü günün ertesi %${m.du} olasılıkla yükselmiş.`, "m");
+    }
     el("p", "Liste bugünün hisselerinden oluştuğu için sonuçlar olduğundan iyi görünebilir. Küçük farklar şans olabilir.", "m");
   } else if (sekme === "fon") {
     if (c) {
@@ -332,6 +338,9 @@ async function besCiz(sonuc) {
     }
   });
   el("button", "Yeni BES hesabı ekle").onclick = () => { v.hesaplar.push({ ad: "Hesap " + (v.hesaplar.length + 1), giris: "", fonlar: [] }); kaydet(); };
+  const geri = Object.values(bilgi).filter(f => f.alternatif?.length);
+  tablo("Geride kalan fonlar için alternatifler (3 ve 5 yılda ortanca üstü)", ["Fonunuz", "Alternatif", "Şirket", "1 yıl %", "3 yıl %", "5 yıl %", "Ücret %"],
+    geri.flatMap(f => f.alternatif.map(x => [f.kod, x.kod, x.sirket, imza(x.y1), imza(x.y3), imza(x.y5), x.ucret])));
   const liste = Object.entries(dagilim).sort((a, b) => b[1] - a[1]);
   if (liste.length) kart("Tüm hesaplar: türlere dağılım", halka(liste.slice(0, 6)));
   tablo("Elinizdeki türlerde son 1 yılın en iyileri (tüm BES)", ["Tür", "Kod", "Şirket", "1 yıl %", "3 ay %"], (sonuc?.en_iyi || []).map(x => [x.tur, x.kod, x.sirket, imza(x.y1), imza(x.g3)]));

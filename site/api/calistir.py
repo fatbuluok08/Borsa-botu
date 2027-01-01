@@ -123,7 +123,7 @@ def calis(onceki, takip=(), bes=None, token=None):
     kr = onceki.get("karne") or {}
     if kr.get("tarih", "") < str(date.today() - timedelta(days=7)):  # haftada bir
         try:
-            kr = {**karne.hesapla(open("hisseler.txt").read().split()), "test": kr.get("test"), "fontest": kr.get("fontest"), "fren": kr.get("fren"), "iz": kr.get("iz")}
+            kr = {**karne.hesapla(open("hisseler.txt").read().split()), "test": kr.get("test"), "fontest": kr.get("fontest"), "fren": kr.get("fren"), "iz": kr.get("iz"), "zaman": kr.get("zaman")}
         except Exception as e:
             kr = {**kr, "hata": str(e)[:200]}
     try:

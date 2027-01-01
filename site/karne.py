@@ -79,8 +79,8 @@ def test(kodlar, tekrar=15, frenler=False):
         a = s[:"2024-12-31"]
         return (a.iloc[-1] / s.iloc[0] - 1) * 100, (s.iloc[-1] / a.iloc[-1] - 1) * 100, (s / s.cummax() - 1).min() * 100
 
-    def kos(veri, tohum, fren=None, iz=False):
-        bot.DURDUR, bot.IZ_SUREN = fren, iz
+    def kos(veri, tohum, fren=None, iz=False, gun=0):
+        bot.DURDUR, bot.IZ_SUREN, bot.MAKS_GUN = fren, iz, gun
         r = np.random.default_rng(tohum)
         for d in veri.values():
             d["hacim"] = r.random(len(d))  # aynı gün sinyal verenlerden hangisinin alınacağı
@@ -93,16 +93,18 @@ def test(kodlar, tekrar=15, frenler=False):
             egri[g] = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
         return (*olc(pd.Series(egri)), sum(i["islem"] == "SAT" for i in p["islemler"]))
 
-    eski = bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR, bot.IZ_SUREN
+    eski = bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR, bot.IZ_SUREN, bot.MAKS_GUN
     bot.temel, bot.YASAK_GUN, bot.GUC = (lambda k: (0, "")), set(), None
     try:
         secenek = ([("Mevcut kural", mevcut, None), ("Art arda zarar freni", mevcut, "zarar"), ("Düşüş freni (%3)", mevcut, "dusus")] if frenler
                    else [("Mevcut kural", mevcut, None), ("Birleşik puan 6+", puanli, None)])
         if frenler == "iz":
             secenek = [("Sabit hedef (mevcut)", mevcut, "dusus", False), ("Yükselen zarar-kes", mevcut, "dusus", True)]
+        if frenler == "zaman":
+            secenek = [("Süre sınırı yok (mevcut)", mevcut, "dusus", False, 0)] + [(f"En çok {n} işlem günü", mevcut, "dusus", False, t) for n, t in ((10, 14), (20, 28), (40, 56))]
         sonuc = {ad: np.array([kos(v, t, d, *iz) for t in range(tekrar)]) for ad, v, d, *iz in secenek}
     finally:
-        bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR, bot.IZ_SUREN = eski
+        bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR, bot.IZ_SUREN, bot.MAKS_GUN = eski
     satirlar = []
     for ad, m in sonuc.items():
         o = np.median(m, axis=0)
@@ -114,4 +116,7 @@ def test(kodlar, tekrar=15, frenler=False):
     for ad, s in (("BIST 100", x.reindex(gunler).ffill().bfill()), ("Faiz (tahmini net)", pd.Series(artis).cumprod())):
         a, b, c = olc(s)
         satirlar.append(dict(ad=ad, d1=round(float(a)), d2=round(float(b)), dusus=round(float(c))))
-    return dict(tarih=str(pd.Timestamp.today().date()), tekrar=tekrar, satirlar=satirlar)
+    yukari = x.tail(1250).pct_change().dropna() > 0
+    once = yukari.shift().dropna().astype(bool)
+    markov = dict(uu=round(float(np.nan_to_num(yukari[once.index][once].mean())) * 100), du=round(float(np.nan_to_num(yukari[once.index][~once].mean())) * 100))
+    return dict(tarih=str(pd.Timestamp.today().date()), tekrar=tekrar, satirlar=satirlar, markov=markov)
