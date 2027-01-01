@@ -1,7 +1,7 @@
 {
   "framework": null,
   "crons": [{ "path": "/api/calistir", "schedule": "0 16 * * 1-5" }],
-  "functions": { "api/calistir.py": { "maxDuration": 300 }, "api/kontrol.py": { "maxDuration": 120 }, "api/alarm.py": { "maxDuration": 60 }, "api/dene.py": { "maxDuration": 300 }, "api/fontest.py": { "maxDuration": 300 } },
+  "functions": { "api/calistir.py": { "maxDuration": 300 }, "api/kontrol.py": { "maxDuration": 120 }, "api/alarm.py": { "maxDuration": 60 }, "api/dene.py": { "maxDuration": 300 }, "api/fontest.py": { "maxDuration": 300 }, "api/mum.py": { "maxDuration": 30 } },
   "headers": [{ "source": "/(.*)", "headers": [
     { "key": "X-Content-Type-Options", "value": "nosniff" },
     { "key": "X-Frame-Options", "value": "DENY" },

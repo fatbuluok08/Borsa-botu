@@ -79,8 +79,8 @@ def test(kodlar, tekrar=15, frenler=False):
         a = s[:"2024-12-31"]
         return (a.iloc[-1] / s.iloc[0] - 1) * 100, (s.iloc[-1] / a.iloc[-1] - 1) * 100, (s / s.cummax() - 1).min() * 100
 
-    def kos(veri, tohum, fren=None):
-        bot.DURDUR = fren
+    def kos(veri, tohum, fren=None, iz=False):
+        bot.DURDUR, bot.IZ_SUREN = fren, iz
         r = np.random.default_rng(tohum)
         for d in veri.values():
             d["hacim"] = r.random(len(d))  # aynı gün sinyal verenlerden hangisinin alınacağı
@@ -93,14 +93,16 @@ def test(kodlar, tekrar=15, frenler=False):
             egri[g] = p["nakit"] + sum(z["adet"] * z["son"] for z in p["pozisyon"].values())
         return (*olc(pd.Series(egri)), sum(i["islem"] == "SAT" for i in p["islemler"]))
 
-    eski = bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR
+    eski = bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR, bot.IZ_SUREN
     bot.temel, bot.YASAK_GUN, bot.GUC = (lambda k: (0, "")), set(), None
     try:
         secenek = ([("Mevcut kural", mevcut, None), ("Art arda zarar freni", mevcut, "zarar"), ("Düşüş freni (%3)", mevcut, "dusus")] if frenler
                    else [("Mevcut kural", mevcut, None), ("Birleşik puan 6+", puanli, None)])
-        sonuc = {ad: np.array([kos(v, t, d) for t in range(tekrar)]) for ad, v, d in secenek}
+        if frenler == "iz":
+            secenek = [("Sabit hedef (mevcut)", mevcut, "dusus", False), ("Yükselen zarar-kes", mevcut, "dusus", True)]
+        sonuc = {ad: np.array([kos(v, t, d, *iz) for t in range(tekrar)]) for ad, v, d, *iz in secenek}
     finally:
-        bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR = eski
+        bot.temel, bot.YASAK_GUN, bot.GUC, bot.DURDUR, bot.IZ_SUREN = eski
     satirlar = []
     for ad, m in sonuc.items():
         o = np.median(m, axis=0)

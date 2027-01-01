@@ -50,6 +50,7 @@ h1{font-size:21px;margin:6px 0}h2{font-size:15px;margin:2px 0 8px}.m{color:#8598
 </div>
 <p class="m">Sanal simülasyondur, yatırım tavsiyesi değildir. Veriler gecikmeli ve resmi lisanslı değildir.</p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const db = createClient("https://tmmurjgycedfxjjmmqya.supabase.co", "sb_publishable_6vAowyl5ziLMBa9YLWyqXQ_7EotY6CG");
@@ -145,14 +146,32 @@ function ciz() {
     kart("Karşılaştırma (%)", cizgi(kiyas), pn);
     kart("Fon türleri, 3 ay (%)", (f.turler || []).map(x => `<div>${x.ad}: ${imza(x.g3)}</div><div class="cb" style="width:${Math.min(100, Math.abs(x.g3) * 6)}%${x.g3 < 0 ? ";background:#fb7185" : ""}"></div>`).join(""), pn);
   } else if (sekme === "hisse") {
-    const k = kart("Hisse grafiği (son 90 gün)");
-    const s = el("select", "", "", k), kutu = el("div", "", "", k);
+    const k = kart("Mum grafiği (6 ay)");
+    const s = el("select", "", "", k), kutu = el("div", "", "", k), not = el("p", "", "m", k), tv = el("a", "TradingView’da aç ↗", "", k);
+    tv.target = "_blank"; tv.rel = "noopener"; tv.style.color = "#60a5fa";
     teknik.map(x => x.hisse).sort().forEach(h => el("option", h, "", s).value = h);
     s.value = secili = secili || acik[0]?.[0] || p.bekleyen[0]?.hisse || teknik[0]?.hisse;
-    const goster = () => { const x = teknik.find(y => y.hisse === s.value); if (!x?.seri) return; const ort = n => x.seri.map((_, i) => { const a = x.seri.slice(Math.max(0, i - n + 1), i + 1); return a.reduce((m, v) => m + v, 0) / a.length; }); kutu.innerHTML = cizgi([{ ad: "Fiyat", v: x.seri }, { ad: "20 gün ort.", v: ort(20) }], 180); el("p", `${x.karar} · destek ${sayi(x.destek)} · direnç ${sayi(x.direnc)} · Fibonacci %38/50/62: ${(x.fib || []).map(sayi).join(" / ")} · mum: ${x.mum?.join(", ") || "belirgin formasyon yok"}`, "m", kutu); };
-    const tv = el("a", "TradingView’da canlı grafiği aç ↗", "", k); tv.target = "_blank"; tv.rel = "noopener"; tv.style.color = "#60a5fa";
-    const bag = () => tv.href = "https://tr.tradingview.com/chart/?symbol=BIST%3A" + s.value;
-    s.onchange = () => { secili = s.value; goster(); bag(); }; goster(); bag();
+    const goster = async () => {
+      const kod = s.value, x = teknik.find(y => y.hisse === kod);
+      tv.href = "https://tr.tradingview.com/chart/?symbol=BIST%3A" + kod;
+      not.textContent = x ? `${x.karar} · destek ${sayi(x.destek)} · direnç ${sayi(x.direnc)} · Fibonacci %38/50/62: ${(x.fib || []).map(sayi).join(" / ")} · mum: ${x.mum?.join(", ") || "belirgin formasyon yok"}. Turuncu çizgi 20 günlük ortalama.` : "";
+      kutu.textContent = "Yükleniyor…";
+      const { data: { session } } = await db.auth.getSession();
+      const r = await fetch("/api/mum?k=" + kod, { headers: { Authorization: "Bearer " + session.access_token } });
+      const m = r.ok ? await r.json() : [];
+      if (s.value !== kod) return;
+      kutu.textContent = m.length && window.LightweightCharts ? "" : "Grafik alınamadı.";
+      if (!kutu.textContent) {
+        kutu.style.height = "320px";
+        const g = LightweightCharts.createChart(kutu, { autoSize: true, layout: { background: { color: "#0c162b" }, textColor: "#8598bb" }, grid: { vertLines: { color: "#182743" }, horzLines: { color: "#182743" } } });
+        const seri = g.addCandlestickSeries(); seri.setData(m);
+        g.addLineSeries({ color: "#f59e0b", lineWidth: 1 }).setData(m.slice(19).map((y, i) => ({ time: y.time, value: m.slice(i, i + 20).reduce((a, z) => a + z.close, 0) / 20 })));
+        const z = p.pozisyon[kod];
+        if (z) [[z.stop, "#fb7185", "Zarar-kes"], [z.hedef, "#34d399", "Hedef"], [z.giris, "#60a5fa", "Giriş"]].forEach(([price, color, title]) => seri.createPriceLine({ price, color, title }));
+        g.timeScale().fitContent();
+      }
+    };
+    s.onchange = () => { secili = s.value; goster(); }; goster();
     tablo("Açık pozisyonlar", ["Hisse", "Adet", "Giriş", "Güncel", "Zarar-kes", "Hedef", "K/Z TL", "K/Z %"], acik.map(([h, z]) => [h, z.adet, z.giris, z.son, z.stop, z.hedef, imza(z.adet * (z.son - z.giris)), imza((z.son / z.giris - 1) * 100)]));
     tablo("Sonraki açılışta sanal alınacak", ["Hisse", "Kapanış", "Temel", "Faiz etkisi"], p.bekleyen.map(x => [x.hisse, x.kapanis, x.temel, etki(x.hisse)]));
     tablo("Kapanan işlemler", ["Tarih", "Hisse", "Giriş", "Çıkış", "K/Z TL", "Neden"], p.islemler.filter(i => i.islem === "SAT").reverse().map(i => [i.tarih, i.hisse, i.giris, i.fiyat, imza(i.kz), i.neden]));
@@ -193,6 +212,8 @@ function ciz() {
       kr.test.satirlar.map(x => [x.ad, imza(x.d1), x.d1a ? x.d1a.join(" / ") : "–", imza(x.d2), x.d2a ? x.d2a.join(" / ") : "–", sayi(x.dusus), x.islem ?? "–"]));
     if (kr.fren) tablo(`Zarar freni testi (${kr.fren.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "2025–26 %", "En büyük düşüş %", "İşlem"],
       kr.fren.satirlar.map(x => [x.ad, imza(x.d1), imza(x.d2), sayi(x.dusus), x.islem ?? "–"]));
+    if (kr.iz) tablo(`Çıkış kuralı testi (${kr.iz.tekrar} denemenin ortancası)`, ["Kural", "2022–24 %", "2025–26 %", "En büyük düşüş %", "İşlem"],
+      kr.iz.satirlar.map(x => [x.ad, imza(x.d1), imza(x.d2), sayi(x.dusus), x.islem ?? "–"]));
     el("p", "Liste bugünün hisselerinden oluştuğu için sonuçlar olduğundan iyi görünebilir. Küçük farklar şans olabilir.", "m");
   } else if (sekme === "fon") {
     if (c) {
