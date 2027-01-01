@@ -61,22 +61,57 @@ def seviye_kontrol(durum):
         bildir("\n".join(mesajlar))
     return len(mesajlar)
 
+def yorum(kod, fiyat, deg, bist, giris, stop, hedef, atr):
+    """Tek hisse için plan yorumu."""
+    goreli = deg - bist
+    guc = "endeksten güçlü" if goreli > 0.5 else "endeksten zayıf" if goreli < -0.5 else "endeksle uyumlu"
+    if fiyat <= stop:
+        plan = f"ZARAR-KES {stop:.2f} altında, plan: çıkış"
+    elif fiyat >= hedef:
+        plan = f"HEDEF {hedef:.2f} geldi, plan: kâr al"
+    elif fiyat - stop < 0.3 * (giris - stop):
+        plan = f"zarar-kese yaklaştı ({stop:.2f}), dikkat"
+    else:
+        plan = f"plan dahilinde: {stop:.2f} altında sat, hedef {hedef:.2f}"
+    yeni = fiyat * (1 - 3 * atr) if atr else 0
+    if fiyat > giris and yeni > stop:
+        plan += f". Yükseliş sürerse zarar-kesi şuraya çekebilirsiniz: {yeni:.2f}"
+    return f"{kod} {fiyat:.2f} · bugün %{deg:+.1f}, {guc} · alıştan %{(fiyat / giris - 1) * 100:+.1f} · {plan}."
+
 def ozet_bildir(durum):
-    """Borsa saatlerinde her çalışmada elinizdeki hisselerin kısa fiyat özetini gönderir."""
+    """Borsa saatlerinde elinizdeki her hisse için kısa yorum gönderir."""
     simdi = datetime.now(timezone.utc) + timedelta(hours=3)
     if simdi.weekday() > 4 or not (10, 15) <= (simdi.hour, simdi.minute) <= (18, 15):
         return 0
-    p = (durum.get("data") or {}).get("portfoy") or {}
-    kodlar = sorted(set(p.get("pozisyon", {})) | {r["kod"] for r in durum.get("defter") or []})
-    satirlar = []
+    d = durum.get("data") or {}
+    atr = {t["hisse"]: t["atr"] for t in d.get("teknik", [])}
+    izle = [(k + " (sanal)", k, z["giris"], z["stop"], z["hedef"]) for k, z in (d.get("portfoy") or {}).get("pozisyon", {}).items()]
+    for r in durum.get("defter") or []:
+        if r["kod"] in atr:  # defterde seviye yok: 2 ATR zarar-kes, 1:2 hedef
+            stop = r["fiyat"] * (1 - 2 * atr[r["kod"]])
+            izle.append((r["kod"] + " (sizin)", r["kod"], r["fiyat"], stop, r["fiyat"] + 2 * (r["fiyat"] - stop)))
+    if not izle:
+        return 0
     import yfinance as yf
     yf.set_tz_cache_location("/tmp")
-    for ad, sembol in [(k, k + ".IS") for k in kodlar] + [("BIST 100", "XU100.IS")]:
+
+    def fiyat_degisim(sembol):
         h = yf.Ticker(sembol).history(period="5d")["Close"].dropna()
-        if len(h) > 1:
-            satirlar.append(f"{ad} {h.iloc[-1]:.2f} (%{(h.iloc[-1] / h.iloc[-2] - 1) * 100:+.1f})")
+        if len(h) < 2 or h.index[-1].date() != simdi.date():  # tatil veya henüz veri yok
+            return None
+        return float(h.iloc[-1]), float((h.iloc[-1] / h.iloc[-2] - 1) * 100)
+
+    endeks = fiyat_degisim("XU100.IS")
+    if not endeks:
+        return 0
+    satirlar = []
+    for ad, kod, giris, stop, hedef in izle:
+        v = fiyat_degisim(kod + ".IS")
+        if v:
+            satirlar.append(yorum(ad, v[0], v[1], endeks[1], giris, stop, hedef, atr.get(kod)))
     if satirlar:
-        bildir(f"{simdi:%H:%M} özeti: " + " · ".join(satirlar))
+        trend = (d.get("tarama") or {}).get("trend", "")
+        bildir(f"{simdi:%H:%M} · BIST 100 %{endeks[1]:+.1f}" + (f" (ana trend {trend})" if trend else "") + "\n" + "\n".join(satirlar))
     return len(satirlar)
 
 def kontrol():
